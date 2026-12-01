@@ -20,29 +20,39 @@
         <p>Bienvenido de nuevo al sistema Safe Flow</p>
       </div>
 
+      @if (errorMessage()) {
+        <div class="login-error" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
       <form (ngSubmit)="onSubmit()" #loginForm="ngForm" class="login-form" novalidate>
 
-        <!-- Correo o usuario -->
+        <!-- Documento de identidad -->
         <div class="form-group">
-          <label for="identifier">CORREO ELECTRÓNICO O USUARIO</label>
+          <label for="identifier">DOCUMENTO DE IDENTIDAD</label>
 
           <div class="input-wrapper">
-            <span class="input-icon material-symbols-outlined" aria-hidden="true">mail</span>
+            <span class="input-icon material-symbols-outlined" aria-hidden="true">badge</span>
 
             <input
-              type="email"
+              type="text"
               id="identifier"
               name="identifier"
               [(ngModel)]="credentials.identifier"
               required
-              placeholder="nombre@empresa.com"
+              pattern="[0-9]{10}"
+              maxlength="10"
+              inputmode="numeric"
+              placeholder="1000000001"
               autocomplete="username"
               #identifier="ngModel"
             />
           </div>
 
           @if (identifier.invalid && (identifier.touched || loginForm.submitted)) {
-            <span class="error-text" role="alert">Ingresa tu correo o usuario.</span>
+            <span class="error-text" role="alert">Ingresa tu documento de identidad (10 dígitos).</span>
           }
         </div>
 
@@ -92,9 +102,10 @@
         </div>
 
         <app-button
-          text="Iniciar sesión"
+          [text]="isSubmitting() ? 'Ingresando...' : 'Iniciar sesión'"
           type="submit"
-          [showArrow]="true"
+          [showArrow]="!isSubmitting()"
+          [disabled]="isSubmitting()"
           colorVariant="primary"
         ></app-button>
 

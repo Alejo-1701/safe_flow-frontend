@@ -244,6 +244,27 @@
 
 .error-text { font-size: 0.78rem; line-height: 1.5; color: #f87171; }
 
+/* Error devuelto por el backend o por la validación general del formulario */
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #fecaca;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 8px;
+}
+
+.login-error .material-symbols-outlined {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  color: #f87171;
+}
+
 /* Checkbox */
 .form-checkbox-group { margin-top: 4px; }
 

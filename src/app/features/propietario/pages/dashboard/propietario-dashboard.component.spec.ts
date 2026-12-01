@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { PropietarioDashboardComponent } from './propietario-dashboard.component';
 
 describe('PropietarioDashboardComponent', () => {
@@ -7,7 +9,8 @@ describe('PropietarioDashboardComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PropietarioDashboardComponent]
+      imports: [PropietarioDashboardComponent],
+      providers: [provideRouter([]), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PropietarioDashboardComponent);

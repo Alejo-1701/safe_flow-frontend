@@ -2,6 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
+import { AuthService } from '../../core/services/auth.service';
+
 // Componentes compartidos y locales
 import { PanelLateralComponent } from './panel-lateral';
 import { CierreTurnoComponent } from './cierre-turno';
@@ -61,6 +63,7 @@ interface Cobro {
 })
 export class GuardiaComponent {
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   /* ---------- Datos del guardia ---------- */
   readonly guardia = {
@@ -141,7 +144,7 @@ export class GuardiaComponent {
 
   confirmarCierreSesion(): void {
     this.modalCierreAbierto.set(false);
-    this.router.navigate(['/auth']);
+    this.authService.logout();
   }
 
   /* ---------- Manual de barreras ---------- */

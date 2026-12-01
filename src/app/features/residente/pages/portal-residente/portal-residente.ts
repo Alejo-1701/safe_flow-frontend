@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, afterNextRender, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { NavbarComponent } from '../../../../shared/components/navbar/navbar';
@@ -14,6 +14,7 @@ import { ModalPerfilComponent } from '../../components/modal-perfil/modal-perfil
 import { ModalRegistroVehiculoComponent } from '../../components/modal-registro-vehiculo/modal-registro-vehiculo';
 import { VisitorMapModalComponent } from '../../components/visitor-map-modal/visitor-map-modal';
 import { Modal } from '../../../../shared/components/modal/modal';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-portal-residente',
@@ -39,11 +40,27 @@ import { Modal } from '../../../../shared/components/modal/modal';
 })
 export class PortalResidente {
 
-  /** Datos del residente en sesión (se completarán desde el servicio de autenticación). */
-  readonly resident = {
+  private readonly authService = inject(AuthService);
+
+  /** Datos del residente en sesión, tomados del login. */
+  readonly resident = signal({
     name: '',
     role: ''
-  };
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      const user = this.authService.session();
+      if (!user) {
+        return;
+      }
+
+      this.resident.set({
+        name: user.nombreCompleto,
+        role: this.authService.displayRole(user.rol),
+      });
+    });
+  }
 
   /** Estado de visibilidad del modal "Nueva Solicitud de Residente". */
   solicitudAbierta = false;
@@ -163,11 +180,8 @@ export class PortalResidente {
     this.perfilAbierto.set(false);
   }
 
-  /**
-   * TODO: cerrar la sesión del usuario.
-   * Ej: this.authService.logout();
-   */
+  /** Cierra la sesión y vuelve a la pantalla de acceso. */
   onLogout(): void {
-    // Pendiente de lógica de autenticación.
+    this.authService.logout();
   }
 }

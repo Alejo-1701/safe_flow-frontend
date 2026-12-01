@@ -7,6 +7,7 @@ import { StatCardComponent } from '../../../../shared/components/stat-card/stat-
 import { CardWidgetComponent } from '../../../../shared/components/card-widget/card-widget.component';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { Modal } from '../../../../shared/components/modal/modal';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-propietario-dashboard',
@@ -16,7 +17,16 @@ import { Modal } from '../../../../shared/components/modal/modal';
   styleUrl: './propietario-dashboard.component.scss'
 })
 export class PropietarioDashboardComponent {
-  constructor(public router: Router, private cdr: ChangeDetectorRef) {}
+  constructor(
+    public router: Router,
+    private cdr: ChangeDetectorRef,
+    private readonly authService: AuthService,
+  ) {
+    const user = this.authService.session();
+    if (user) {
+      this.userName = user.nombreCompleto;
+    }
+  }
 
   userName = 'Ricardo Sosa';
   primerNombre = '';

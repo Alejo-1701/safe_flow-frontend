@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
+import { AuthService } from '../../../core/services/auth.service';
 import { DetalleModalComponent } from './detalle-modal';
 
 export interface RegistroVisitante {
@@ -28,7 +28,7 @@ export interface RegistroVisitante {
   styleUrls: ['./historial-visitantes.scss']
 })
 export class HistorialVisitantesComponent {
-  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   /* ---------- Datos del guardia y navegación para el Sidebar compartido ---------- */
   readonly guardia = {
@@ -408,6 +408,6 @@ export class HistorialVisitantesComponent {
 
   confirmarCierreSesion(): void {
     this.modalCierreAbierto.set(false);
-    this.router.navigate(['/auth']);
+    this.authService.logout();
   }
 }

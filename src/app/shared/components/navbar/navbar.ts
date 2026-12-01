@@ -1,8 +1,8 @@
-import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 
 import { VerificationCodeComponent } from '../verification-code/verification-code';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-navbar',
@@ -12,7 +12,7 @@ import { VerificationCodeComponent } from '../verification-code/verification-cod
   styleUrls: ['./navbar.scss']
 })
 export class NavbarComponent implements OnChanges {
-  constructor(private router: Router) {}
+  private readonly authService = inject(AuthService);
 
   @Input() userName: string = 'Usuario';
   @Input() userRole: string = 'Residente';
@@ -61,8 +61,12 @@ export class NavbarComponent implements OnChanges {
   /** Confirma el cierre de sesión y redirige al acceso. */
   confirmLogout(): void {
     this.showLogoutConfirm = false;
-    this.logoutClick.emit();
-    this.router.navigate(['/auth']);
+
+    if (this.logoutClick.observed) {
+      this.logoutClick.emit();
+    } else {
+      this.authService.logout();
+    }
   }
 
   onProfile(): void {

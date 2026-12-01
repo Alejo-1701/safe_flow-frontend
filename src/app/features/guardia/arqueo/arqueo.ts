@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
+import { AuthService } from '../../../core/services/auth.service';
 
 interface CategoriaRecaudo {
   id: string;
@@ -22,7 +22,7 @@ type EstadoDiferencia = 'ok' | 'faltante' | 'sobrante';
   styleUrls: ['./arqueo.scss']
 })
 export class ArqueoComponent {
-  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   /* ---------- Datos del guardia y navegación para el Sidebar compartido ---------- */
   readonly guardia = {
@@ -165,6 +165,6 @@ export class ArqueoComponent {
 
   confirmarCierreSesion(): void {
     this.modalCierreAbierto.set(false);
-    this.router.navigate(['/auth']);
+    this.authService.logout();
   }
 }

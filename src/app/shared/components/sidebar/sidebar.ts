@@ -4,6 +4,8 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 
+import { AuthService } from '../../../core/services/auth.service';
+
 export interface NavItem {
   label: string;
   route: string;
@@ -65,6 +67,7 @@ export class SidebarComponent {
   isMobileMenuOpen: boolean = false;
 
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -123,8 +126,7 @@ export class SidebarComponent {
     } else if (this.onLogout.observed) {
       this.onLogout.emit();
     } else {
-      console.log('Cerrando sesión predeterminada...');
-      this.router.navigate(['/auth']);
+      this.authService.logout();
     }
   }
 }

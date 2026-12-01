@@ -3,8 +3,8 @@
   <!-- Los valores de respaldo ("Usuario"/"Residente") se muestran mientras el
        backend entrega el nombre/rol real del residente. -->
   <app-navbar
-    [userName]="resident.name || 'Usuario'"
-    [userRole]="resident.role || 'Residente'"
+    [userName]="resident().name || 'Usuario'"
+    [userRole]="resident().role || 'Residente'"
     [showVerificationCode]="true"
     (profileClick)="onProfile()"
     (logoutClick)="onLogout()">
