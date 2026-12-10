@@ -1,16 +1,10 @@
-import { Component } from '@angular/core';
+﻿import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { finalize } from 'rxjs';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
-
-interface Inquilino {
-  nombre: string;
-  unidad: string;
-  idUnidad: string;
-  email: string;
-  telefono: string;
-  estado: 'Activo' | 'Inactivo';
-}
+import { PropietarioService } from '../../../core/services/propietario.service';
+import { InquilinoPropietario } from '../../../core/models/propietario.model';
 
 @Component({
   selector: 'app-gestionar-inquilinos',
@@ -19,11 +13,23 @@ interface Inquilino {
   templateUrl: './gestionar-inquilinos.component.html',
   styleUrls: ['./gestionar-inquilinos.component.scss']
 })
-export class GestionarInquilinosComponent {
-  inquilinos: Inquilino[] = [
-    { nombre: 'Carlos Rodríguez', unidad: 'Torre A - 402', idUnidad: 'PR-A402', email: 'carlos.r@email.com', telefono: '+52 555-123-4567', estado: 'Activo' },
-    { nombre: 'Elena Martínez', unidad: 'Torre B - 105', idUnidad: 'PR-B105', email: 'elena.m@email.com', telefono: '+52 555-987-6543', estado: 'Activo' },
-    { nombre: 'Ricardo Silva', unidad: 'Torre A - 201', idUnidad: 'PR-A201', email: 'ricardo.s@email.com', telefono: '+52 555-456-7890', estado: 'Inactivo' },
-    { nombre: 'Sofía Vega', unidad: 'Torre C - 303', idUnidad: 'PR-C303', email: 'sofia.v@email.com', telefono: '+52 555-000-1122', estado: 'Activo' },
-  ];
+export class GestionarInquilinosComponent implements OnInit {
+  inquilinos: InquilinoPropietario[] = [];
+  cargando = false;
+  error = '';
+
+  constructor(
+    private readonly propietarioService: PropietarioService,
+    private readonly cdr: ChangeDetectorRef,
+  ) {}
+
+  ngOnInit(): void {
+    this.cargando = true;
+    this.propietarioService.misInquilinos()
+      .pipe(finalize(() => { this.cargando = false; this.cdr.detectChanges(); }))
+      .subscribe({
+        next: (data) => { this.inquilinos = data ?? []; },
+        error: () => { this.error = 'No se pudieron cargar los inquilinos.'; },
+      });
+  }
 }

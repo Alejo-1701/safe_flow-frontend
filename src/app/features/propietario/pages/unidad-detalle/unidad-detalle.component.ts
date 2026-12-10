@@ -1,8 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute } from '@angular/router';
+import { finalize } from 'rxjs';
 import { NavbarComponent } from '../../../../shared/components/navbar/navbar';
 import { Modal } from '../../../../shared/components/modal/modal';
+import { AuthService } from '../../../../core/services/auth.service';
+import { PropietarioService } from '../../../../core/services/propietario.service';
+import { ApartamentoPropietario, ResidenteResumen } from '../../../../core/models/propietario.model';
 
 @Component({
   selector: 'app-unidad-detalle',
@@ -12,71 +16,65 @@ import { Modal } from '../../../../shared/components/modal/modal';
   styleUrls: ['./unidad-detalle.component.scss']
 })
 export class UnidadDetalleComponent implements OnInit {
-  unidad: any;
+  unidad: ApartamentoPropietario | null = null;
   showInhabilitarModal = false;
-  
-  // Mock data
-  private mockPropiedades: any = {
-    'PR-A402': {
-      nombre: 'Torre A - Apt 402',
-      id: 'PR-A402',
-      estado: 'OCUPADO',
-      residente: {
-        nombre: 'Familia Gómez',
-        rol: 'Residente Principal',
-        tipo: 'Arrendamiento Vigente',
-        telefono: '+57 300 456 7890',
-        email: 'familia.gomez@email.com',
-        inicio: '15 de Marzo, 2023'
-      }
-    },
-    'PR-B105': {
-      nombre: 'Torre B - Apt 105',
-      id: 'PR-B105',
-      estado: 'OCUPADO',
-      residente: {
-        nombre: 'Familia Martínez',
-        rol: 'Residente Principal',
-        tipo: 'Arrendamiento Vigente',
-        telefono: '+57 300 111 2222',
-        email: 'familia.martinez@email.com',
-        inicio: '1 de Enero, 2024'
-      }
-    },
-    'PR-A201': {
-      nombre: 'Torre A - Apt 201',
-      id: 'PR-A201',
-      estado: 'VACANTE',
-      residente: null
-    },
-    'PR-C303': {
-      nombre: 'Torre C - Apt 303',
-      id: 'PR-C303',
-      estado: 'VACANTE',
-      residente: null
-    }
-  };
+  cargando = false;
+  error = '';
+  userName = '';
+  procesando = false;
 
-  constructor(private route: ActivatedRoute) {}
+  constructor(
+    private route: ActivatedRoute,
+    private readonly authService: AuthService,
+    private readonly propietarioService: PropietarioService,
+    private readonly cdr: ChangeDetectorRef,
+  ) {}
 
-  ngOnInit() {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id && this.mockPropiedades[id]) {
-      this.unidad = this.mockPropiedades[id];
-    } else {
-      // Fallback si no encuentra o no hay ID
-      this.unidad = { nombre: 'Unidad no encontrada', id: 'N/A', estado: 'N/A', residente: {} };
-    }
+  ngOnInit(): void {
+    this.userName = this.authService.session()?.nombreCompleto ?? '';
+    this.cargar();
   }
 
-  inhabilitarInquilino() {
+  cargar(): void {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!id) { this.error = 'Unidad no válida.'; return; }
+    this.cargando = true;
+    this.error = '';
+    this.propietarioService.apartamento(id)
+      .pipe(finalize(() => { this.cargando = false; this.cdr.detectChanges(); }))
+      .subscribe({
+        next: (u) => { this.unidad = u; },
+        error: () => { this.error = 'No se pudo cargar la unidad.'; },
+      });
+  }
+
+  get nombreUnidad(): string {
+    if (!this.unidad) return '';
+    return `Torre ${this.unidad.torre} - Apt ${this.unidad.numero_apto}`;
+  }
+
+  get ocupado(): boolean {
+    return (this.unidad?.residentes?.length ?? 0) > 0;
+  }
+
+  get residentePrincipal(): ResidenteResumen | null {
+    return this.unidad?.residentes?.[0] ?? null;
+  }
+
+  inhabilitarInquilino(): void {
+    if (!this.residentePrincipal) return;
     this.showInhabilitarModal = true;
   }
 
-  confirmarInhabilitacion() {
-    // Lógica para liberar la propiedad
-    this.unidad.estado = 'VACANTE';
-    this.unidad.residente = null;
-    this.showInhabilitarModal = false;
+  confirmarInhabilitacion(): void {
+    const r = this.residentePrincipal;
+    if (!r || !this.unidad) { this.showInhabilitarModal = false; return; }
+    this.procesando = true;
+    this.propietarioService.desasignarResidente(r.num_documento, this.unidad.id_apartamento)
+      .pipe(finalize(() => { this.procesando = false; this.cdr.detectChanges(); }))
+      .subscribe({
+        next: () => { this.showInhabilitarModal = false; this.cargar(); },
+        error: () => { this.showInhabilitarModal = false; this.error = 'No se pudo desasignar el residente.'; },
+      });
   }
 }

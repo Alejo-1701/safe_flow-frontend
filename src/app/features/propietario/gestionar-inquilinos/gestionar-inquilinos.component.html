@@ -1,4 +1,4 @@
-<main class="management-container">
+﻿<main class="management-container">
   <header class="header">
     <div class="header-top">
       <h1>Administración de Mis Inquilinos</h1>
@@ -6,6 +6,9 @@
     </div>
     <p class="subtitle">Gestiona la información y el acceso de los inquilinos en tus propiedades.</p>
   </header>
+
+  <p *ngIf="cargando">Cargando...</p>
+  <p *ngIf="error" class="error-msg">{{ error }}</p>
 
   <section class="card">
     <table class="inquilinos-table">
@@ -22,21 +25,22 @@
         <tr *ngFor="let inquilino of inquilinos">
           <td class="cell-inquilino">
             <div class="avatar"></div>
-            <span>{{ inquilino.nombre }}</span>
+            <span>{{ inquilino.nombre_completo }}</span>
           </td>
           <td>{{ inquilino.unidad }}</td>
           <td class="cell-contacto">
-            <div>{{ inquilino.email }}</div>
-            <small>{{ inquilino.telefono }}</small>
+            <div>{{ inquilino.correo || 'Sin correo' }}</div>
+            <small>{{ inquilino.telefono || 'Sin teléfono' }}</small>
           </td>
           <td>
-            <app-status-badge [statusType]="inquilino.estado === 'Activo' ? 'success' : 'danger'">
-              {{ inquilino.estado | uppercase }}
-            </app-status-badge>
+            <app-status-badge statusType="success">ACTIVO</app-status-badge>
           </td>
           <td>
-            <a [routerLink]="['/propietario/unidad', inquilino.idUnidad]" class="btn-gestionar">Gestionar</a>
+            <a [routerLink]="['/propietario/unidad', inquilino.id_apartamento]" class="btn-gestionar">Gestionar</a>
           </td>
+        </tr>
+        <tr *ngIf="!cargando && inquilinos.length === 0 && !error">
+          <td colspan="5">No hay inquilinos asignados en tus propiedades.</td>
         </tr>
       </tbody>
     </table>
