@@ -14,7 +14,13 @@
         <!-- Buscador general -->
         <div class="search-box">
           <span class="material-symbols-outlined search-icon">search</span>
-          <input type="text" placeholder="Buscar placa..." [(ngModel)]="searchQuery" />
+          <input
+            type="text"
+            placeholder="Buscar celda, placa o unidad..."
+            aria-label="Buscar celda, placa o unidad"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange()"
+          />
         </div>
 
         <!-- Botón que redirige a Solicitudes -->
@@ -25,26 +31,28 @@
       </div>
     </header>
 
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando celdas..." (reintentar)="cargarMapa()"></app-estado-carga>
+
     <!-- Tarjetas de Estadísticas Reactivas -->
     <section class="stats-grid-map">
       <app-stat-card
         title="OCUPACIÓN CARROS"
-        [value]="occupiedCarsCount + '/100'"
+        [value]="occupiedCarsCount + '/' + carSlots.length"
         trendType="neutral"
         icon="material-symbols-outlined icon-blue icon-car">
       </app-stat-card>
 
       <app-stat-card
         title="OCUPACIÓN MOTOS"
-        [value]="occupiedMotosCount + '/150'"
+        [value]="occupiedMotosCount + '/' + motoSlots.length"
         trendType="neutral"
         icon="material-symbols-outlined icon-blue icon-moto">
       </app-stat-card>
 
       <app-stat-card
-        title="PRÓXIMAS SALIDAS"
-        value="0"
-        trend="En los próximos 30 min"
+        title="VEHÍCULOS DENTRO"
+        [value]="vehiculosDentroCount"
+        [trend]="libresCount + ' celdas libres'"
         trendType="neutral"
         icon="material-symbols-outlined icon-yellow icon-schedule">
       </app-stat-card>
@@ -76,7 +84,7 @@
       <!-- ZONA DE CARROS                             -->
       <!-- ========================================== -->
       <div class="zone-header-row">
-        <div class="zone-title">ZONA CARROS (100 Espacios)</div>
+        <div class="zone-title">ZONA CARROS ({{ carSlots.length }} Espacios)</div>
         <div class="pagination-mini">
           <button type="button" class="btn-page" [disabled]="currentCarPage === 1" (click)="prevCarPage()">&lt;</button>
           <span>{{ currentCarPage }} / {{ totalCarPages }}</span>
@@ -84,6 +92,9 @@
         </div>
       </div>
 
+      <p class="zone-empty" *ngIf="!cargando && visibleCarSlots.length === 0">
+        {{ searchQuery ? 'Ninguna celda de carro coincide con la búsqueda.' : 'No hay celdas de carro registradas.' }}
+      </p>
       <div class="spaces-grid carros-grid">
         <div
           class="space-cell"
@@ -93,7 +104,11 @@
             'cell-asignado': space.estado === 'asignado',
             'cell-ocupado': space.estado === 'ocupado'
           }"
-          (click)="onSpaceClick(space)">
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'Celda ' + space.numero + ', ' + space.estado"
+          (click)="onSpaceClick(space)"
+          (keydown.enter)="onSpaceClick(space)">
 
           <div class="cell-top">
             <span class="cell-number">{{ space.numero }}</span>
@@ -110,8 +125,8 @@
       <!-- ========================================== -->
       <!-- ZONA DE MOTOS                              -->
       <!-- ========================================== -->
-      <div class="zone-header-row" style="margin-top: 2rem;">
-        <div class="zone-title">ZONA MOTOS (150 Espacios)</div>
+      <div class="zone-header-row zone-header-motos">
+        <div class="zone-title">ZONA MOTOS ({{ motoSlots.length }} Espacios)</div>
         <div class="pagination-mini">
           <button type="button" class="btn-page" [disabled]="currentMotoPage === 1" (click)="prevMotoPage()">&lt;</button>
           <span>{{ currentMotoPage }} / {{ totalMotoPages }}</span>
@@ -119,6 +134,9 @@
         </div>
       </div>
 
+      <p class="zone-empty" *ngIf="!cargando && visibleMotoSlots.length === 0">
+        {{ searchQuery ? 'Ninguna celda de moto coincide con la búsqueda.' : 'No hay celdas de moto registradas.' }}
+      </p>
       <div class="spaces-grid motos-grid">
         <div
           class="space-cell"
@@ -128,7 +146,11 @@
             'cell-asignado': space.estado === 'asignado',
             'cell-ocupado': space.estado === 'ocupado'
           }"
-          (click)="onSpaceClick(space)">
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'Celda ' + space.numero + ', ' + space.estado"
+          (click)="onSpaceClick(space)"
+          (keydown.enter)="onSpaceClick(space)">
 
           <div class="cell-top">
             <span class="cell-number">{{ space.numero }}</span>
@@ -175,6 +197,10 @@
           <div class="info-item">
             <span class="label">TIPO / LÍNEA</span>
             <span class="value">{{ selectedSpace.vehiculo.tipo }} {{ selectedSpace.vehiculo.linea ? ' - ' + selectedSpace.vehiculo.linea : '' }}</span>
+          </div>
+          <div class="info-item" *ngIf="selectedSpace.vehiculo.horaEntrada">
+            <span class="label">HORA DE INGRESO</span>
+            <span class="value">{{ selectedSpace.vehiculo.horaEntrada }}</span>
           </div>
         </div>
       </div>

@@ -90,3 +90,27 @@ body {
     }
   }
 }
+/* Utilidades compartidas por las vistas de administración: estados vacíos,
+   ayudas de formulario y controles deshabilitados mientras se guarda. */
+.empty-cell {
+    text-align: center;
+    color: var(--text-subtle);
+    padding: 2rem 1rem !important;
+}
+
+.form-hint {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.modal-footer button:disabled,
+.modal-body button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.modal-container input[readonly] {
+    opacity: 0.7;
+    cursor: not-allowed;
+}

@@ -133,7 +133,7 @@ app-sidebar {
   width: 100%;
 
   @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -622,5 +622,32 @@ app-sidebar {
     tr:hover {
       background-color: rgba(255, 255, 255, 0.03);
     }
+  }
+}
+
+// Selector de estado del residente (antes con estilos inline)
+.activity-item.activity-empty {
+  display: block;
+  color: var(--text-subtle);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.estado-select {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-color);
+  padding: 0.4rem;
+  border-radius: 6px;
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }

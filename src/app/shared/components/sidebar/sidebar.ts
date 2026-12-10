@@ -28,10 +28,8 @@ export class SidebarComponent {
   @Input() basePath: string = '/admin';
   @Input() variant?: string; // Soporta variant="guardia" de forma opcional
 
-  @Input() currentUser: UserProfile = {
-    name: 'Admin Juan',
-    role: 'Super Admin'
-  };
+  /** Si no se envía, se muestra el usuario de la sesión activa. */
+  @Input() currentUser?: UserProfile;
 
   @Input() customNavItems?: NavItem[];
   @Input() navItems?: NavItem[];
@@ -100,6 +98,16 @@ export class SidebarComponent {
     }
 
     return activeRoute;
+  }
+
+  get usuarioVisible(): UserProfile {
+    if (this.currentUser) {
+      return this.currentUser;
+    }
+    const sesion = this.authService.session();
+    return sesion
+      ? { name: sesion.nombreCompleto, role: this.authService.displayRole(sesion.rol) }
+      : { name: 'Usuario', role: '' };
   }
 
   isActive(item: NavItem): boolean {

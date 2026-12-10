@@ -10,7 +10,7 @@
 .app-layout {
   display: flex;
   height: 100vh;
-  width: 100vw;
+  width: 100%;
   background-color: var(--bg-main, #121826);
   overflow: hidden;
 
@@ -595,4 +595,42 @@ app-sidebar {
       &:hover:not(:disabled) { background-color: #0284c7; color: #fff; }
     }
   }
+}
+// ---- Integración con backend: estados reales y utilidades sin estilos inline ----
+.solicitudes-table .status-badge {
+  &.aprobada { background-color: rgba(34, 197, 94, 0.15); color: #22c55e; }
+  &.rechazada { background-color: rgba(239, 68, 68, 0.15); color: #ef4444; }
+}
+
+.cell-icon-text {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.icon-muted { color: #64748b; }
+.icon-accent { color: #38bdf8; font-size: 1.1rem; }
+.icon-inline { font-size: 1rem; vertical-align: middle; margin-right: 2px; }
+
+.stats-grid-solicitudes .value {
+  &.value-green { color: #22c55e; }
+  &.value-orange { color: #f59e0b; }
+  &.value-blue { color: #38bdf8; }
+}
+
+.value-plate { color: #38bdf8; font-weight: 700; }
+.profile-item-full { grid-column: 1 / -1; }
+
+.dropdown-menu button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.modal-footer .btn-submit.btn-danger {
+  background-color: #ef4444;
+  color: #fff;
+}
+
+.next-turn-banner .turn-info p {
+  overflow-wrap: anywhere;
 }

@@ -11,31 +11,33 @@
       <p>Gestión integral de habitantes del conjunto</p>
     </header>
 
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando residentes..." (reintentar)="cargarResidentes()"></app-estado-carga>
+
     <!-- Toolbar de Búsqueda y Filtros -->
     <section class="search-toolbar">
       <div class="search-input-box">
         <span class="material-symbols-outlined search-icon">search</span>
         <input
           type="text"
-          placeholder="Buscar residente por nombre o apto..."
+          placeholder="Buscar por nombre, documento, apto o placa..."
+          aria-label="Buscar residente"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
         />
       </div>
 
       <div class="filter-dropdown">
-        <select [(ngModel)]="selectedTorre" (ngModelChange)="onSearchChange()">
+        <select [(ngModel)]="selectedTorre" (ngModelChange)="onTorreFilterChange()" aria-label="Filtrar por torre">
           <option value="TODAS">Todas las Torres</option>
-          <option value="Torre 1">Torre 1</option>
-          <option value="Torre 2">Torre 2</option>
-          <option value="Torre 3">Torre 3</option>
+          <option *ngFor="let torre of torresDisponibles" [value]="torre">Torre {{ torre }}</option>
         </select>
         <span class="material-symbols-outlined chevron-icon">expand_more</span>
       </div>
 
       <div class="filter-dropdown">
-        <select [(ngModel)]="selectedApto">
+        <select [(ngModel)]="selectedApto" (ngModelChange)="onSearchChange()" aria-label="Filtrar por apartamento">
           <option value="TODOS">Apartamento</option>
+          <option *ngFor="let apto of aptosDisponibles" [value]="apto">{{ apto }}</option>
         </select>
         <span class="material-symbols-outlined chevron-icon">expand_more</span>
       </div>
@@ -66,10 +68,10 @@
               </td>
 
               <!-- Torre -->
-              <td class="text-secondary">{{ resident.torre }}</td>
+              <td class="text-secondary">{{ resident.torre ? 'Torre ' + resident.torre : 'Sin torre' }}</td>
 
               <!-- Apto -->
-              <td class="text-secondary">{{ resident.apto }}</td>
+              <td class="text-secondary">{{ resident.apto || 'Sin apto' }}</td>
 
               <!-- Vehículos (Píldoras de placas o 'Sin vehículo') -->
               <td>
@@ -84,7 +86,7 @@
               </td>
 
               <!-- Teléfono -->
-              <td class="text-secondary">{{ resident.telefono }}</td>
+              <td class="text-secondary">{{ resident.telefono || 'Sin teléfono' }}</td>
 
               <!-- Botón Ver Detalle -->
               <td class="actions-cell">
@@ -95,9 +97,9 @@
               </td>
             </tr>
 
-            <tr *ngIf="paginatedResidents.length === 0">
-              <td colspan="6" style="text-align: center; color: #64748b; padding: 2rem;">
-                No se encontraron residentes registrados.
+            <tr *ngIf="!cargando && paginatedResidents.length === 0">
+              <td colspan="6" class="empty-cell">
+                {{ residentsList.length === 0 ? 'No hay residentes registrados.' : 'Ningún residente coincide con los filtros.' }}
               </td>
             </tr>
           </tbody>
@@ -144,26 +146,26 @@
         <div class="avatar-large">{{ editableResident.iniciales }}</div>
         <div class="profile-main-info">
           <h3>{{ editableResident.nombre }}</h3>
-          <p>{{ editableResident.email || 'correo@ejemplo.com' }}</p>
+          <p>{{ editableResident.email || 'Sin correo registrado' }}</p>
         </div>
       </div>
 
       <div class="info-grid-modal">
         <div class="info-item">
           <span class="label">DOCUMENTO</span>
-          <span class="value">{{ editableResident.documento || 'N/A' }}</span>
+          <span class="value">{{ editableResident.documento }}</span>
         </div>
         <div class="info-item">
           <span class="label">TELÉFONO</span>
-          <span class="value">{{ editableResident.telefono }}</span>
+          <span class="value">{{ editableResident.telefono || 'Sin teléfono' }}</span>
         </div>
         <div class="info-item">
           <span class="label">TORRE</span>
-          <span class="value">{{ editableResident.torre }}</span>
+          <span class="value">{{ editableResident.torre ? 'Torre ' + editableResident.torre : 'Sin torre' }}</span>
         </div>
         <div class="info-item">
           <span class="label">APARTAMENTO</span>
-          <span class="value">{{ editableResident.apto }}</span>
+          <span class="value">{{ editableResident.apto || 'Sin apto' }}</span>
         </div>
       </div>
 
@@ -181,46 +183,66 @@
     <!-- MODO EDICIÓN (Estilo Dashboard) -->
     <form (ngSubmit)="saveResidentChanges()" class="modal-form" *ngIf="isEditing">
       <div class="modal-body">
-        <div class="form-group">
-          <label>NOMBRE COMPLETO *</label>
-          <input type="text" [(ngModel)]="editableResident.nombre" name="nombre" required />
+        <div class="form-grid-modal">
+          <div class="form-group">
+            <label>PRIMER NOMBRE *</label>
+            <input type="text" [(ngModel)]="editableResident.primerNombre" name="primerNombre" maxlength="50" required />
+          </div>
+          <div class="form-group">
+            <label>SEGUNDO NOMBRE</label>
+            <input type="text" [(ngModel)]="editableResident.segundoNombre" name="segundoNombre" maxlength="50" />
+          </div>
+        </div>
+
+        <div class="form-grid-modal">
+          <div class="form-group">
+            <label>PRIMER APELLIDO *</label>
+            <input type="text" [(ngModel)]="editableResident.primerApellido" name="primerApellido" maxlength="50" required />
+          </div>
+          <div class="form-group">
+            <label>SEGUNDO APELLIDO *</label>
+            <input type="text" [(ngModel)]="editableResident.segundoApellido" name="segundoApellido" maxlength="50" required />
+          </div>
         </div>
 
         <div class="form-grid-modal">
           <div class="form-group">
             <label>NÚMERO DOCUMENTO</label>
-            <input type="text" [(ngModel)]="editableResident.documento" name="documento" />
+            <input type="text" [value]="editableResident.documento" name="documento" readonly />
           </div>
           <div class="form-group">
             <label>TELÉFONO *</label>
-            <input type="text" [(ngModel)]="editableResident.telefono" name="telefono" required />
+            <input type="tel" [(ngModel)]="editableResident.telefono" name="telefono" maxlength="15" required />
           </div>
         </div>
 
         <div class="form-grid-modal">
           <div class="form-group">
             <label>TORRE *</label>
-            <select [(ngModel)]="editableResident.torre" name="torre">
-              <option value="Torre 1">Torre 1</option>
-              <option value="Torre 2">Torre 2</option>
-              <option value="Torre 3">Torre 3</option>
+            <select [(ngModel)]="editableResident.torre" (ngModelChange)="onEditTorreChange()" name="torre">
+              <option *ngFor="let torre of torresDisponibles" [value]="torre">Torre {{ torre }}</option>
             </select>
           </div>
           <div class="form-group">
             <label>APARTAMENTO *</label>
-            <input type="text" [(ngModel)]="editableResident.apto" name="apto" required />
+            <select [(ngModel)]="editableResident.idApartamento" name="idApartamento" required>
+              <option [ngValue]="null" disabled>-- Seleccione --</option>
+              <option *ngFor="let apto of aptosDeTorre(editableResident.torre)" [ngValue]="apto.id_apartamento">
+                Apto {{ apto.numero_apto }}
+              </option>
+            </select>
           </div>
         </div>
 
         <div class="form-group">
           <label>CORREO ELECTRÓNICO</label>
-          <input type="email" [(ngModel)]="editableResident.email" name="email" />
+          <input type="email" [(ngModel)]="editableResident.email" name="email" maxlength="250" placeholder="Sin correo" />
         </div>
       </div>
 
       <footer class="modal-footer">
-        <button type="button" class="btn-cancel" (click)="cancelEdit()">Cancelar</button>
-        <button type="submit" class="btn-submit">Guardar Cambios</button>
+        <button type="button" class="btn-cancel" [disabled]="guardando" (click)="cancelEdit()">Cancelar</button>
+        <button type="submit" class="btn-submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar Cambios' }}</button>
       </footer>
     </form>
 
@@ -231,3 +253,9 @@
     </footer>
   </div>
 </div>
+
+@if (feedback(); as fb) {
+  <app-modal [title]="fb.title" [type]="fb.type" buttonText="Aceptar" (close)="closeFeedback()">
+    <p>{{ fb.message }}</p>
+  </app-modal>
+}

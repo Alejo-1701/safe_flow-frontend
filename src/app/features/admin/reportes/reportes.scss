@@ -9,7 +9,7 @@
 .app-layout {
   display: flex;
   height: 100vh;
-  width: 100vw;
+  width: 100%;
   background-color: var(--bg-main, #121826);
   overflow: hidden;
 
@@ -673,4 +673,46 @@ app-sidebar {
       &:hover { background-color: #0284c7; color: #ffffff; }
     }
   }
+}
+
+// Buscador de la barra de filtros (mismo estilo que en Recaudos)
+.filter-card .filter-controls-flex .search-input-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 2;
+  min-width: 220px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+
+  span {
+    color: #64748b;
+    font-size: 1.2rem;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #e2e8f0;
+    font-size: 0.85rem;
+  }
+
+  &:focus-within {
+    border-color: var(--color-accent, #38bdf8);
+  }
+}
+
+.page-header-flex .btn-primary-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.table-footer {
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }

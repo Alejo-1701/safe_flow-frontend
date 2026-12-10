@@ -18,12 +18,14 @@
       </button>
     </header>
 
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando pagos y turnos..." (reintentar)="cargarRecaudos()"></app-estado-carga>
+
     <!-- Tarjetas de Métricas Superiores -->
     <section class="stats-grid-recaudos">
-      <app-stat-card title="RECAUDO TOTAL HOY" value="$1,250.00" trend="+12.5%" trendType="positive" icon="material-symbols-outlined icon-blue icon-payments"></app-stat-card>
-      <app-stat-card title="RECAUDO SEMANAL" value="$1,250.00" trend="+5.2%" trendType="positive" icon="material-symbols-outlined icon-blue icon-trending"></app-stat-card>
-      <app-stat-card title="TRANSACCIONES DEL DÍA" value="1,250.00" trend="+8.1%" trendType="positive" icon="material-symbols-outlined icon-blue icon-receipt"></app-stat-card>
-      <app-stat-card title="PROMEDIO POR VEHÍCULO" value="$1,250.00" trend="-2.3%" trendType="negative" icon="material-symbols-outlined icon-blue icon-analytics"></app-stat-card>
+      <app-stat-card title="RECAUDO TOTAL HOY" [value]="metrics.recaudoHoy" [trend]="metrics.recaudoHoyTrend" [trendType]="metrics.recaudoHoyTrendType" icon="material-symbols-outlined icon-blue icon-payments"></app-stat-card>
+      <app-stat-card title="RECAUDO SEMANAL" [value]="metrics.recaudoSemanal" [trend]="metrics.recaudoSemanalTrend" [trendType]="metrics.recaudoSemanalTrendType" icon="material-symbols-outlined icon-blue icon-trending"></app-stat-card>
+      <app-stat-card title="TRANSACCIONES DEL DÍA" [value]="metrics.transaccionesDia" [trend]="metrics.transaccionesTrend" [trendType]="metrics.transaccionesTrendType" icon="material-symbols-outlined icon-blue icon-receipt"></app-stat-card>
+      <app-stat-card title="PROMEDIO POR VEHÍCULO" [value]="metrics.promedioVehiculo" [trend]="metrics.promedioTrend" trendType="neutral" icon="material-symbols-outlined icon-blue icon-analytics"></app-stat-card>
     </section>
 
     <!-- Barra de Filtros Interactiva -->
@@ -38,7 +40,7 @@
         <div class="filter-group">
           <label>RANGO DE FECHAS</label>
           <div class="select-wrapper">
-            <select [(ngModel)]="selectedRango" (ngModelChange)="onFilterChange()">
+            <select [(ngModel)]="selectedRango" (ngModelChange)="onFilterChange()" aria-label="Rango de fechas">
               <option value="TODOS">Todos los registros (Histórico)</option>
               <option value="HOY">Hoy</option>
               <option value="SEMANA">Últimos 7 días</option>
@@ -55,6 +57,7 @@
             <input
               type="text"
               placeholder="Buscar por nombre de seguridad, placa o tipo..."
+              aria-label="Buscar guarda, placa o tipo"
               [(ngModel)]="searchGuarda"
               (ngModelChange)="onFilterChange()"
             />
@@ -90,14 +93,14 @@
               <td class="text-secondary">{{ item.tipo }}</td>
               <td class="text-secondary">{{ item.tiempo }}</td>
               <td class="font-bold">{{ item.valorFormateado }}</td>
-              <td><span class="badge-payment" [ngClass]="item.metodoPago.toLowerCase()">{{ item.metodoPago }}</span></td>
+              <td><span class="badge-payment" [ngClass]="item.esEfectivo ? 'efectivo' : 'digital'">{{ item.metodoPago }}</span></td>
               <td class="text-secondary">{{ item.guarda }}</td>
               <td><span class="status-badge liquidado">{{ item.estado }}</span></td>
             </tr>
 
-            <tr *ngIf="paginatedRecaudos.length === 0">
+            <tr *ngIf="!cargando && paginatedRecaudos.length === 0">
               <td colspan="8" class="text-center-empty">
-                No se encontraron transacciones con los filtros seleccionados.
+                {{ recaudos.length === 0 ? 'Aún no hay pagos registrados.' : 'No se encontraron transacciones con los filtros seleccionados.' }}
               </td>
             </tr>
           </tbody>
@@ -112,10 +115,11 @@
           <button
             type="button"
             class="btn-page"
-            *ngFor="let p of [].constructor(totalPages); let i = index"
-            [class.active]="currentPage === (i + 1)"
-            (click)="goToPage(i + 1)">
-            {{ i + 1 }}
+            *ngFor="let pagina of paginas"
+            [class.active]="currentPage === pagina"
+            [attr.aria-current]="currentPage === pagina ? 'page' : null"
+            (click)="goToPage(pagina)">
+            {{ pagina }}
           </button>
           <button type="button" class="btn-page" [disabled]="currentPage === totalPages || totalPages === 0" (click)="nextPage()">&gt;</button>
         </div>
@@ -123,21 +127,21 @@
     </section>
 
     <!-- Alerta / Widget de Arqueo de Caja Pendiente -->
-    <section class="arqueo-alert-card" *ngIf="!arqueoConciliado">
+    <section class="arqueo-alert-card" *ngIf="!arqueoConciliado && arqueoPendiente">
       <div class="arqueo-left">
         <div class="icon-box-alert">
           <span class="material-symbols-outlined">warning</span>
         </div>
         <div class="arqueo-texts">
           <h3>Arqueo de Caja Pendiente</h3>
-          <p>Existe un cierre de turno de la mañana sin confirmar por el administrador.</p>
+          <p>Existe un cierre de {{ arqueoPendiente.tituloTurno }} sin confirmar por el administrador.</p>
         </div>
       </div>
 
       <div class="arqueo-right">
         <div class="amount-box">
           <span class="label">MONTO POR CONCILIAR</span>
-          <span class="value">$450,200 COP</span>
+          <span class="value">${{ arqueoPendiente.totalGeneral | number }} COP</span>
         </div>
         <button type="button" class="btn-arqueo" (click)="openArqueoModal()">Ver Arqueo</button>
       </div>
@@ -149,8 +153,8 @@
           <span class="material-symbols-outlined">check_circle</span>
         </div>
         <div class="arqueo-texts">
-          <h3>Arqueo Conciliado</h3>
-          <p>El cierre de turno ha sido verificado y aprobado correctamente.</p>
+          <h3>Arqueos al día</h3>
+          <p>No hay cierres de turno pendientes de conciliar. {{ ultimoArqueoTexto }}</p>
         </div>
       </div>
     </section>
@@ -161,10 +165,10 @@
 <!-- ========================================================= -->
 <!-- Modal de Visualización y Conciliación de Arqueo de Caja   -->
 <!-- ========================================================= -->
-<div class="modal-backdrop" *ngIf="isArqueoModalOpen" (click)="closeArqueoModal()">
+<div class="modal-backdrop" *ngIf="isArqueoModalOpen && arqueoPendiente" (click)="closeArqueoModal()">
   <div class="modal-container" (click)="$event.stopPropagation()">
     <header class="modal-header">
-      <h2>Arqueo de Caja - Cierre Turno Mañana</h2>
+      <h2>Arqueo de Caja - {{ arqueoPendiente.tituloTurno }}</h2>
       <button type="button" class="btn-close" (click)="closeArqueoModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -174,32 +178,41 @@
       <div class="arqueo-summary-box">
         <div class="summary-item">
           <span class="label">TOTAL EFECTIVO</span>
-          <span class="value">$280,000 COP</span>
+          <span class="value">${{ arqueoPendiente.totalEfectivo | number }} COP</span>
         </div>
         <div class="summary-item">
           <span class="label">TOTAL PAGOS DIGITALES</span>
-          <span class="value">$170,200 COP</span>
+          <span class="value">${{ arqueoPendiente.totalDigital | number }} COP</span>
         </div>
         <div class="summary-item total">
           <span class="label">TOTAL GENERAL</span>
-          <span class="value">$450,200 COP</span>
+          <span class="value">${{ arqueoPendiente.totalGeneral | number }} COP</span>
         </div>
       </div>
 
       <div class="section-block">
         <h3>Desglose de Transacciones del Turno</h3>
-        <p class="desc-modal">El turno estuvo a cargo del guarda <strong>Carlos Rodríguez</strong> con un total de 18 transacciones registradas.</p>
+        <p class="desc-modal">El turno estuvo a cargo del guarda <strong>{{ arqueoPendiente.guardaNombre }}</strong> con un total de {{ arqueoPendiente.cantidadTransacciones }} transacciones registradas.</p>
+        <p class="desc-modal">Recaudo físico reportado por el guarda: <strong>${{ arqueoPendiente.recaudoFisico | number }} COP</strong>. Al confirmar, el sistema lo compara con el efectivo registrado y marca el turno como cuadrado o con descuadre.</p>
       </div>
     </div>
 
     <footer class="modal-footer">
       <button type="button" class="btn-cancel" (click)="exportarArqueoExcel()">
-        <span class="material-symbols-outlined" style="font-size: 1rem;">download</span> Exportar Excel
+        <span class="material-symbols-outlined icon-inline">download</span> Exportar Excel
       </button>
       <div class="footer-right-actions">
-        <button type="button" class="btn-cancel" (click)="closeArqueoModal()">Cerrar</button>
-        <button type="button" class="btn-submit" (click)="conciliarArqueo()">Confirmar Conciliación</button>
+        <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeArqueoModal()">Cerrar</button>
+        <button type="button" class="btn-submit" [disabled]="guardando" (click)="conciliarArqueo()">
+          {{ guardando ? 'Conciliando...' : 'Confirmar Conciliación' }}
+        </button>
       </div>
     </footer>
   </div>
 </div>
+
+@if (feedback(); as fb) {
+  <app-modal [title]="fb.title" [type]="fb.type" buttonText="Aceptar" (close)="closeFeedback()">
+    <p>{{ fb.message }}</p>
+  </app-modal>
+}

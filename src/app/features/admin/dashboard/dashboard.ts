@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -7,24 +7,46 @@ import { ButtonComponent } from '@shared/components/button/button';
 import { StatCardComponent } from '@shared/components/stat-card/stat-card';
 import { StatusBadgeComponent } from '@shared/components/status-badge/status-badge';
 import { Modal } from '@shared/components/modal/modal';
+import { EstadoCargaComponent } from '@shared/components/estado-carga/estado-carga';
+import { ApartamentoApi, RegistroAccesoApi } from '../../../core/models/admin-api.model';
+import {
+  descargarCsv,
+  documentoValido,
+  emailValido,
+  etiquetaApartamento,
+  fechaHoyIso,
+  formatearCOP,
+  aNumero,
+  horaCorta,
+  iniciales,
+  mensajeDeError,
+  sumarDiasIso,
+  telefonoValido,
+} from '../../../core/services/admin-api-service';
+import { DashboardAdminService, DashboardDatos } from '../../../core/services/dashboard-admin-service';
+import { CambiosResidente, ResidentesAdminService } from '../../../core/services/residentes-admin-service';
+
+type TipoAcceso = 'RESIDENTE' | 'VISITANTE';
+type EstadoAcceso = 'ACTIVO' | 'INACTIVO' | 'SIN ACCESO';
 
 interface ActivityItem {
   placa: string;
-  tipo: 'RESIDENTE' | 'VISITANTE';
+  tipo: TipoAcceso;
   fechaEntrada?: string;
   horaEntrada: string;
   horaSalida?: string;
 }
 
 interface UserAccessItem {
+  documento: string;
   unidad: string;
-  estado: 'ACTIVO' | 'INACTIVO';
+  idApartamento: number | null;
+  estado: EstadoAcceso;
   ultimoAcceso: string;
   residenteNombre: string;
   residenteEmail: string;
   residenteIniciales: string;
-  documento?: string;
-  telefono?: string;
+  telefono: string;
 }
 
 interface ResidentForm {
@@ -37,7 +59,13 @@ interface ResidentForm {
   email: string;
   telefono: string;
   torre: string;
-  numeroApto: string;
+  idApartamento: number | null;
+}
+
+interface Feedback {
+  title: string;
+  message: string;
+  type: 'success' | 'error';
 }
 
 @Component({
@@ -50,68 +78,180 @@ interface ResidentForm {
     ButtonComponent,
     StatCardComponent,
     StatusBadgeComponent,
-    Modal
+    Modal,
+    EstadoCargaComponent,
   ],
   templateUrl: './dashboard.html',
-  styleUrls: ['./dashboard.scss']
+  styleUrls: ['./dashboard.scss'],
 })
-export class DashboardComponent {
-  searchTerm: string = '';
-  isRegisterModalOpen: boolean = false;
-  isSuccessModalOpen: boolean = false;
-  isHistoryModalOpen: boolean = false;
-  isUserDetailModalOpen: boolean = false;
-  selectedUser: UserAccessItem | null = null;
+export class DashboardComponent implements OnInit {
+  private readonly dashboardService = inject(DashboardAdminService);
+  private readonly residentesService = inject(ResidentesAdminService);
+  // La app no usa zone.js: tras cada respuesta HTTP hay que avisar a Angular.
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  currentPage: number = 1;
-  pageSize: number = 5;
+  cargando = true;
+  error: string | null = null;
+  guardando = false;
+  feedback = signal<Feedback | null>(null);
 
-  newResident: ResidentForm = this.getEmptyResidentForm();
+  searchTerm = '';
+  currentPage = 1;
+  readonly pageSize = 5;
 
   metrics = {
-    ocupacion: '85%',
-    recaudo: '$ 1,250.00',
-    alertas: '3',
-    visitantes: '85'
+    ocupacion: '0%',
+    ocupacionTrend: '',
+    recaudo: formatearCOP(0),
+    recaudoTrend: '',
+    alertas: '0',
+    alertasTrend: '',
+    alertasTrendType: 'positive' as 'positive' | 'negative',
+    visitantes: '0',
+    visitantesTrend: '',
   };
 
-  recentActivity: ActivityItem[] = [
-    { placa: 'KJH-452', tipo: 'RESIDENTE', horaEntrada: '14:45 PM' },
-    { placa: 'XYZ-908', tipo: 'VISITANTE', horaEntrada: '14:32 PM' },
-    { placa: 'ABC-123', tipo: 'RESIDENTE', horaEntrada: '14:15 PM' },
-    { placa: 'LMN-774', tipo: 'RESIDENTE', horaEntrada: '13:58 PM' },
-    { placa: 'GFT-332', tipo: 'VISITANTE', horaEntrada: '13:45 PM' },
-    { placa: 'PLO-229', tipo: 'RESIDENTE', horaEntrada: '13:20 PM' }
-  ];
+  recentActivity: ActivityItem[] = [];
+  fullHistory: ActivityItem[] = [];
+  usersList: UserAccessItem[] = [];
 
-  fullHistory: ActivityItem[] = [
-    { placa: 'KJH-452', tipo: 'RESIDENTE', fechaEntrada: '21 Oct 2026', horaEntrada: '14:45 PM', horaSalida: 'En parqueadero' },
-    { placa: 'XYZ-908', tipo: 'VISITANTE', fechaEntrada: '21 Oct 2026', horaEntrada: '14:32 PM', horaSalida: '16:00 PM' },
-    { placa: 'ABC-123', tipo: 'RESIDENTE', fechaEntrada: '21 Oct 2026', horaEntrada: '14:15 PM', horaSalida: 'En parqueadero' },
-    { placa: 'LMN-774', tipo: 'RESIDENTE', fechaEntrada: '21 Oct 2026', horaEntrada: '13:58 PM', horaSalida: 'En parqueadero' },
-    { placa: 'GFT-332', tipo: 'VISITANTE', fechaEntrada: '21 Oct 2026', horaEntrada: '13:45 PM', horaSalida: '14:30 PM' },
-    { placa: 'PLO-229', tipo: 'RESIDENTE', fechaEntrada: '21 Oct 2026', horaEntrada: '13:20 PM', horaSalida: '15:10 PM' },
-    { placa: 'HJK-999', tipo: 'VISITANTE', fechaEntrada: '21 Oct 2026', horaEntrada: '11:15 AM', horaSalida: '12:45 PM' },
-    { placa: 'QWE-444', tipo: 'RESIDENTE', fechaEntrada: '21 Oct 2026', horaEntrada: '10:05 AM', horaSalida: 'En parqueadero' }
-  ];
+  apartamentos: ApartamentoApi[] = [];
+  torresDisponibles: string[] = [];
+  private idRolResidente: number | null = null;
 
-  usersList: UserAccessItem[] = [
-    { unidad: 'Torre A - 402', estado: 'ACTIVO', ultimoAcceso: 'Hoy, 08:45 AM', residenteNombre: 'Juan Delgado', residenteEmail: 'j.delgado@email.com', residenteIniciales: 'JD', documento: '1020304050', telefono: '3001234567' },
-    { unidad: 'Torre B - 105', estado: 'ACTIVO', ultimoAcceso: 'Ayer, 06:12 PM', residenteNombre: 'Maria Peña', residenteEmail: 'm.pena@email.com', residenteIniciales: 'MP', documento: '1098765432', telefono: '3129876543' },
-    { unidad: 'Torre A - 201', estado: 'INACTIVO', ultimoAcceso: '15 Oct, 2023', residenteNombre: 'Ricardo Costa', residenteEmail: 'r.costa@email.com', residenteIniciales: 'RC', documento: '1122334455', telefono: '3151112233' },
-    { unidad: 'Torre C - 304', estado: 'ACTIVO', ultimoAcceso: 'Hoy, 10:20 AM', residenteNombre: 'Laura Gómez', residenteEmail: 'l.gomez@email.com', residenteIniciales: 'LG', documento: '1050607080', telefono: '3105556677' },
-    { unidad: 'Torre B - 502', estado: 'ACTIVO', ultimoAcceso: 'Hace 2 horas', residenteNombre: 'Carlos Ruiz', residenteEmail: 'c.ruiz@email.com', residenteIniciales: 'CR', documento: '1010202030', telefono: '3023334455' },
-    { unidad: 'Torre A - 101', estado: 'INACTIVO', ultimoAcceso: '01 Sep, 2023', residenteNombre: 'Ana Torres', residenteEmail: 'a.torres@email.com', residenteIniciales: 'AT', documento: '1088997766', telefono: '3189998877' },
-    { unidad: 'Torre C - 601', estado: 'ACTIVO', ultimoAcceso: 'Hoy, 07:15 AM', residenteNombre: 'Miguel Vargas', residenteEmail: 'm.vargas@email.com', residenteIniciales: 'MV', documento: '1044556677', telefono: '3204445566' }
-  ];
+  isHistoryModalOpen = false;
+  isRegisterModalOpen = false;
+  isSuccessModalOpen = false;
+  isUserDetailModalOpen = false;
+
+  newResident: ResidentForm = this.getEmptyResidentForm();
+  selectedUser: UserAccessItem | null = null;
+  private usuarioOriginal: UserAccessItem | null = null;
+
+  ngOnInit(): void {
+    this.cargarDatos();
+  }
+
+  cargarDatos(): void {
+    this.cargando = true;
+    this.error = null;
+
+    this.dashboardService.cargarDashboard(fechaHoyIso()).subscribe({
+      next: (datos) => {
+        this.procesarDatos(datos);
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.error = mensajeDeError(err, 'No se pudo cargar el dashboard');
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // ==========================================================================
+  // Procesamiento de datos
+  // ==========================================================================
+
+  private procesarDatos(datos: DashboardDatos): void {
+    const hoy = fechaHoyIso();
+    const { directorio } = datos;
+
+    this.apartamentos = directorio.apartamentos;
+    this.torresDisponibles = [...new Set(directorio.apartamentos.map((a) => a.torre))];
+    this.idRolResidente =
+      directorio.roles.find((r) => r.nombre_rol.toLowerCase() === 'residente')?.id_rol ?? null;
+
+    // Un vehículo es "de residente" si su dueño vive o es propietario en el conjunto.
+    const docsDelConjunto = new Set<string>([
+      ...directorio.residentes.map((r) => r.documento),
+      ...directorio.apartamentos.map((a) => a.doc_propietario),
+    ]);
+    const placasResidentes = new Set(
+      directorio.vehiculos.filter((v) => docsDelConjunto.has(v.doc_propietario)).map((v) => v.placa.toUpperCase()),
+    );
+    const tipoDe = (placa: string): TipoAcceso =>
+      placasResidentes.has(placa.toUpperCase()) ? 'RESIDENTE' : 'VISITANTE';
+
+    // --- KPI: ocupación ---
+    const total = datos.parqueaderos.length;
+    const ocupadas = datos.parqueaderos.filter((p) => p.estado.toLowerCase() === 'ocupado').length;
+    this.metrics.ocupacion = `${total ? Math.round((ocupadas / total) * 100) : 0}%`;
+    this.metrics.ocupacionTrend = `${ocupadas} de ${total} celdas ocupadas`;
+
+    // --- KPI: recaudo de hoy ---
+    const pagosHoy = datos.pagos.filter((p) => p.fecha_caja === hoy);
+    this.metrics.recaudo = formatearCOP(pagosHoy.reduce((suma, p) => suma + aNumero(p.monto_total), 0));
+    this.metrics.recaudoTrend = `${pagosHoy.length} ${pagosHoy.length === 1 ? 'pago' : 'pagos'} hoy`;
+
+    // --- KPI: alertas (incidentes de la última semana) ---
+    const haceUnaSemana = sumarDiasIso(hoy, -7);
+    const incidentesSemana = datos.incidentes.filter((i) => i.fecha_incidente >= haceUnaSemana).length;
+    const solicitudesPendientes = datos.solicitudes.filter((s) => s.estado_solicitud === 'Pendiente').length;
+    this.metrics.alertas = String(incidentesSemana);
+    this.metrics.alertasTrend = `Incidentes 7 días · ${solicitudesPendientes} solicitudes pendientes`;
+    this.metrics.alertasTrendType = incidentesSemana > 0 ? 'negative' : 'positive';
+
+    // --- KPI: visitantes ---
+    const visitantesDentro = datos.registros.filter((r) => r.en_parqueadero && tipoDe(r.placa) === 'VISITANTE');
+    this.metrics.visitantes = String(datos.visitasHoy.length);
+    this.metrics.visitantesTrend = `Programados hoy · ${visitantesDentro.length} dentro ahora`;
+
+    // --- Actividad ---
+    const registros = [...datos.registros].sort((a, b) => b.id_registro - a.id_registro);
+    this.fullHistory = registros.map((r) => this.aActividad(r, tipoDe(r.placa)));
+    this.recentActivity = this.fullHistory.slice(0, 6);
+
+    // --- Directorio de residentes ---
+    const ultimoIngreso = new Map<string, string>();
+    for (const registro of registros) {
+      const placa = registro.placa.toUpperCase();
+      if (!ultimoIngreso.has(placa)) {
+        ultimoIngreso.set(placa, `${registro.fecha_entrada} ${horaCorta(registro.hora_entrada)}`);
+      }
+    }
+
+    this.usersList = directorio.residentes.map((r) => ({
+      documento: r.documento,
+      unidad: r.apartamento ? etiquetaApartamento(r.apartamento) : 'Sin unidad',
+      idApartamento: r.apartamento?.id_apartamento ?? null,
+      estado: r.perfilActivo === null ? 'SIN ACCESO' : r.perfilActivo ? 'ACTIVO' : 'INACTIVO',
+      ultimoAcceso: r.placas.map((p) => ultimoIngreso.get(p)).find(Boolean) ?? 'Sin registros',
+      residenteNombre: r.nombre,
+      residenteEmail: r.email || 'Sin correo',
+      residenteIniciales: iniciales(r.nombre),
+      telefono: r.telefono,
+    }));
+
+    if (this.currentPage > this.totalPages) {
+      this.currentPage = 1;
+    }
+  }
+
+  private aActividad(registro: RegistroAccesoApi, tipo: TipoAcceso): ActivityItem {
+    return {
+      placa: registro.placa.toUpperCase(),
+      tipo,
+      fechaEntrada: registro.fecha_entrada,
+      horaEntrada: horaCorta(registro.hora_entrada),
+      horaSalida: registro.hora_salida ? horaCorta(registro.hora_salida) : 'En parqueadero',
+    };
+  }
+
+  // ==========================================================================
+  // Tabla de usuarios: búsqueda y paginación
+  // ==========================================================================
 
   get filteredUsersList(): UserAccessItem[] {
-    if (!this.searchTerm.trim()) return this.usersList;
-    const term = this.searchTerm.toLowerCase();
-    return this.usersList.filter(user =>
-      user.residenteNombre.toLowerCase().includes(term) ||
-      user.unidad.toLowerCase().includes(term) ||
-      user.residenteEmail.toLowerCase().includes(term)
+    const term = this.searchTerm.toLowerCase().trim();
+    if (!term) return this.usersList;
+    return this.usersList.filter(
+      (user) =>
+        user.residenteNombre.toLowerCase().includes(term) ||
+        user.unidad.toLowerCase().includes(term) ||
+        user.residenteEmail.toLowerCase().includes(term) ||
+        user.documento.includes(term),
     );
   }
 
@@ -120,16 +260,16 @@ export class DashboardComponent {
   }
 
   get paginatedUsersList(): UserAccessItem[] {
-    const startIndex = (this.currentPage - 1) * this.pageSize;
-    return this.filteredUsersList.slice(startIndex, startIndex + this.pageSize);
+    const inicio = (this.currentPage - 1) * this.pageSize;
+    return this.filteredUsersList.slice(inicio, inicio + this.pageSize);
   }
 
   get paginationText(): string {
     const total = this.filteredUsersList.length;
     if (total === 0) return 'Mostrando 0 residentes';
-    const start = (this.currentPage - 1) * this.pageSize + 1;
-    const end = Math.min(this.currentPage * this.pageSize, total);
-    return `Mostrando ${start} a ${end} de ${total} residentes`;
+    const inicio = (this.currentPage - 1) * this.pageSize + 1;
+    const fin = Math.min(this.currentPage * this.pageSize, total);
+    return `Mostrando ${inicio} a ${fin} de ${total} residentes`;
   }
 
   nextPage(): void {
@@ -144,26 +284,9 @@ export class DashboardComponent {
     this.currentPage = 1;
   }
 
-  openUserDetail(user: UserAccessItem): void {
-    this.selectedUser = { ...user };
-    this.isUserDetailModalOpen = true;
-  }
-
-  closeUserDetail(): void {
-    this.isUserDetailModalOpen = false;
-    this.selectedUser = null;
-  }
-
-  updateResident(): void {
-    if (this.selectedUser) {
-      const index = this.usersList.findIndex(u => u.documento === this.selectedUser?.documento);
-      if (index !== -1) {
-        this.usersList[index] = { ...this.selectedUser };
-      }
-      this.closeUserDetail();
-      alert('Información del residente actualizada correctamente.');
-    }
-  }
+  // ==========================================================================
+  // Historial
+  // ==========================================================================
 
   openHistoryModal(): void {
     this.isHistoryModalOpen = true;
@@ -173,54 +296,188 @@ export class DashboardComponent {
     this.isHistoryModalOpen = false;
   }
 
+  // ==========================================================================
+  // Registro de residente
+  // ==========================================================================
+
+  aptosDeTorre(torre: string): ApartamentoApi[] {
+    return this.apartamentos.filter((a) => a.torre === torre);
+  }
+
+  onTorreChange(): void {
+    this.newResident.idApartamento = null;
+  }
+
   registerResident(): void {
+    this.newResident = this.getEmptyResidentForm();
     this.isRegisterModalOpen = true;
   }
 
   closeRegisterModal(): void {
+    if (this.guardando) return;
     this.isRegisterModalOpen = false;
-    this.newResident = this.getEmptyResidentForm();
   }
 
   submitRegisterResident(): void {
-    if (!this.newResident.numDocumento || !this.newResident.primerNombre || !this.newResident.primerApellido || !this.newResident.email || !this.newResident.torre || !this.newResident.numeroApto) {
-      alert('Por favor complete todos los campos obligatorios.');
+    const form = this.newResident;
+    const error = this.validarRegistro(form);
+    if (error) {
+      this.mostrarFeedback('Revise el formulario', error, 'error');
       return;
     }
 
-    const nombreCompleto = `${this.newResident.primerNombre} ${this.newResident.primerApellido}`;
-    const iniciales = `${this.newResident.primerNombre.charAt(0)}${this.newResident.primerApellido.charAt(0)}`.toUpperCase();
+    this.guardando = true;
+    this.residentesService
+      .registrarResidente({
+        tipoDocumento: form.tipoDocumento,
+        numDocumento: form.numDocumento.trim(),
+        primerNombre: form.primerNombre.trim(),
+        segundoNombre: form.segundoNombre.trim(),
+        primerApellido: form.primerApellido.trim(),
+        segundoApellido: form.segundoApellido.trim(),
+        email: form.email.trim(),
+        telefono: form.telefono.trim(),
+        idApartamento: form.idApartamento!,
+        idRolResidente: this.idRolResidente!,
+      })
+      .subscribe({
+        next: () => {
+          this.guardando = false;
+          this.isRegisterModalOpen = false;
+          this.isSuccessModalOpen = true;
+          this.cargarDatos();
+        },
+        error: (err: unknown) => {
+          this.guardando = false;
+          this.mostrarFeedback('No se registró el residente', mensajeDeError(err, 'Error al registrar'), 'error');
+        },
+      });
+  }
 
-    this.usersList.unshift({
-      unidad: `${this.newResident.torre} - ${this.newResident.numeroApto}`,
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Recién registrado',
-      residenteNombre: nombreCompleto,
-      residenteEmail: this.newResident.email,
-      residenteIniciales: iniciales,
-      documento: this.newResident.numDocumento,
-      telefono: this.newResident.telefono
-    });
-
-    this.closeRegisterModal();
-    this.isSuccessModalOpen = true;
+  private validarRegistro(form: ResidentForm): string | null {
+    if (!this.idRolResidente) return 'No existe el rol "Residente" en el sistema.';
+    if (!documentoValido(form.numDocumento)) return 'El documento debe tener entre 5 y 10 dígitos.';
+    if (this.usersList.some((u) => u.documento === form.numDocumento.trim())) {
+      return 'Ya existe un residente con ese documento.';
+    }
+    if (!form.primerNombre.trim() || !form.primerApellido.trim() || !form.segundoApellido.trim()) {
+      return 'Complete el primer nombre y los dos apellidos.';
+    }
+    if (!emailValido(form.email)) return 'Ingrese un correo electrónico válido.';
+    if (!telefonoValido(form.telefono)) return 'El teléfono debe tener entre 7 y 14 dígitos.';
+    if (!form.idApartamento) return 'Seleccione la torre y el apartamento.';
+    return null;
   }
 
   closeSuccessModal(): void {
     this.isSuccessModalOpen = false;
   }
 
+  // ==========================================================================
+  // Detalle y edición de residente
+  // ==========================================================================
+
+  openUserDetail(user: UserAccessItem): void {
+    this.usuarioOriginal = user;
+    this.selectedUser = {
+      ...user,
+      residenteEmail: user.residenteEmail === 'Sin correo' ? '' : user.residenteEmail,
+    };
+    this.isUserDetailModalOpen = true;
+  }
+
+  closeUserDetail(): void {
+    if (this.guardando) return;
+    this.isUserDetailModalOpen = false;
+    this.selectedUser = null;
+    this.usuarioOriginal = null;
+  }
+
+  updateResident(): void {
+    const editado = this.selectedUser;
+    const original = this.usuarioOriginal;
+    if (!editado || !original) return;
+
+    const email = editado.residenteEmail.trim();
+    const telefono = editado.telefono.trim();
+    if (email && !emailValido(email)) {
+      this.mostrarFeedback('Revise el formulario', 'Ingrese un correo electrónico válido.', 'error');
+      return;
+    }
+    if (telefono && !telefonoValido(telefono)) {
+      this.mostrarFeedback('Revise el formulario', 'El teléfono debe tener entre 7 y 14 dígitos.', 'error');
+      return;
+    }
+
+    const emailOriginal = original.residenteEmail === 'Sin correo' ? '' : original.residenteEmail;
+    const cambios: CambiosResidente = { documento: original.documento };
+    if (editado.idApartamento && editado.idApartamento !== original.idApartamento) {
+      cambios.idApartamento = editado.idApartamento;
+    }
+    if (email !== emailOriginal) cambios.correo = { anterior: emailOriginal, nuevo: email };
+    if (telefono !== original.telefono) cambios.telefono = { anterior: original.telefono, nuevo: telefono };
+    if (original.estado !== 'SIN ACCESO' && editado.estado !== original.estado) {
+      cambios.perfilActivo = editado.estado === 'ACTIVO';
+    }
+
+    this.guardando = true;
+    this.residentesService.actualizarResidente(cambios).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.closeUserDetail();
+        this.mostrarFeedback('Cambios guardados', 'La información del residente se actualizó correctamente.', 'success');
+        this.cargarDatos();
+      },
+      error: (err: unknown) => {
+        this.guardando = false;
+        this.mostrarFeedback('No se guardaron los cambios', mensajeDeError(err, 'Error al actualizar'), 'error');
+        // Algunos pasos pudieron aplicarse antes del error: se recarga lo real.
+        this.cargarDatos();
+      },
+    });
+  }
+
+  // ==========================================================================
+  // Acciones generales
+  // ==========================================================================
+
   exportData(): void {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.usersList, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `dashboard_export_${Date.now()}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    descargarCsv(
+      'residentes_accesos',
+      ['Documento', 'Residente', 'Unidad', 'Estado', 'Último acceso', 'Correo', 'Teléfono'],
+      this.filteredUsersList.map((u) => [
+        u.documento,
+        u.residenteNombre,
+        u.unidad,
+        u.estado,
+        u.ultimoAcceso,
+        u.residenteEmail,
+        u.telefono,
+      ]),
+    );
+  }
+
+  closeFeedback(): void {
+    this.feedback.set(null);
+  }
+
+  private mostrarFeedback(title: string, message: string, type: Feedback['type']): void {
+    this.feedback.set({ title, message, type });
+    this.cdr.markForCheck();
   }
 
   private getEmptyResidentForm(): ResidentForm {
-    return { tipoDocumento: 'CC', numDocumento: '', primerNombre: '', segundoNombre: '', primerApellido: '', segundoApellido: '', email: '', telefono: '', torre: 'Torre A', numeroApto: '' };
+    return {
+      tipoDocumento: 'CC',
+      numDocumento: '',
+      primerNombre: '',
+      segundoNombre: '',
+      primerApellido: '',
+      segundoApellido: '',
+      email: '',
+      telefono: '',
+      torre: this.torresDisponibles[0] ?? '',
+      idApartamento: null,
+    };
   }
 }

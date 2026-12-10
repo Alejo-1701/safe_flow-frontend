@@ -11,6 +11,8 @@
       <p>Gestione parámetros económicos, accesos, alertas y auditoría de ParkResidencial.</p>
     </header>
 
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando configuración..." (reintentar)="cargarConfiguracion()"></app-estado-carga>
+
     <!-- Grilla de 4 Secciones -->
     <div class="settings-grid">
 
@@ -21,70 +23,52 @@
             <span class="material-symbols-outlined icon-blue">payments</span>
             <h2>Parámetros Económicos</h2>
           </div>
-          <button type="button" class="btn-link" (click)="toggleTariffEdit()">
-            {{ isEditingTariffs ? 'Guardar Cambios' : 'Editar todo' }}
+          <button type="button" class="btn-link" [disabled]="guardando || tarifas.length === 0" (click)="toggleTariffEdit()">
+            {{ guardando ? 'Guardando...' : (isEditingTariffs ? 'Guardar Cambios' : 'Editar todo') }}
           </button>
         </div>
 
         <div class="card-body">
           <!-- Tabla de Tarifas con Lógica de Cobros -->
-          <table class="config-table">
-            <thead>
-              <tr>
-                <th>Tipo Vehículo</th>
-                <th>Tarifa (min)</th>
-                <th>Tiempo Gracia</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of tarifas">
-                <td class="font-semibold">{{ item.tipoVehiculo }}</td>
-                <td>
-                  <div *ngIf="isEditingTariffs; else textTarifa" style="display: flex; align-items: center; gap: 4px;">
-                    <span>$</span>
-                    <input
-                      type="number"
-                      [(ngModel)]="item.tarifaMinuto"
-                      class="inline-input"
-                      min="1"
-                    />
-                    <span style="font-size: 0.75rem; color: #94a3b8;">COP</span>
-                  </div>
-                  <ng-template #textTarifa>${{ item.tarifaMinuto | number }} COP</ng-template>
-                </td>
-                <td>
-                  <div *ngIf="isEditingTariffs; else textGracia" style="display: flex; align-items: center; gap: 4px;">
-                    <input
-                      type="number"
-                      [(ngModel)]="item.tiempoGracia"
-                      class="inline-input"
-                      min="0"
-                    />
-                    <span style="font-size: 0.75rem; color: #94a3b8;">min</span>
-                  </div>
-                  <ng-template #textGracia>{{ item.tiempoGracia }} min</ng-template>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- Formulario Datos Legales -->
-          <div class="form-grid">
-            <div class="form-group col-span-1">
-              <label>NOMBRE LEGAL / RAZÓN SOCIAL</label>
-              <input type="text" [(ngModel)]="datosLegales.razonSocial" />
-            </div>
-
-            <div class="form-group col-span-1">
-              <label>NIT</label>
-              <input type="text" [(ngModel)]="datosLegales.nit" />
-            </div>
-
-            <div class="form-group col-span-2">
-              <label>RESOLUCIÓN DIAN</label>
-              <input type="text" [(ngModel)]="datosLegales.resolucionDian" />
-            </div>
+          <div class="table-scroll">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th>Tipo Vehículo</th>
+                  <th>Tarifa (min)</th>
+                  <th>Aprobada en</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of tarifas">
+                  <td class="font-semibold">{{ item.tipoVehiculo }}</td>
+                  <td>
+                    <div *ngIf="isEditingTariffs; else textTarifa" class="inline-edit">
+                      <span>$</span>
+                      <input
+                        type="number"
+                        [(ngModel)]="item.tarifaMinuto"
+                        class="inline-input"
+                        min="1"
+                        step="1"
+                        [attr.aria-label]="'Tarifa por minuto de ' + item.tipoVehiculo"
+                      />
+                      <span class="unit">COP</span>
+                    </div>
+                    <ng-template #textTarifa>${{ item.tarifaMinuto | number }} COP</ng-template>
+                  </td>
+                  <td class="text-muted">{{ item.acta }}</td>
+                </tr>
+                <tr *ngIf="!cargando && tarifas.length === 0">
+                  <td colspan="3" class="empty-cell">No hay tarifas registradas.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+
+          <p class="form-hint">
+            Las tarifas se aplican a los cobros nuevos. Cada tarifa queda vinculada al acta de asamblea que la aprobó.
+          </p>
         </div>
       </section>
 
@@ -98,56 +82,18 @@
         </div>
 
         <div class="card-body">
-          <!-- Interruptores de Alertas Funcionales -->
+          <span class="section-subtitle">Últimas notificaciones enviadas</span>
           <div class="toggle-list">
-            <div class="toggle-item">
+            <div class="toggle-item" *ngFor="let n of notificacionesRecientes">
               <div class="toggle-info">
-                <span class="toggle-title">Alertas Push (Admin)</span>
-                <span class="toggle-desc">Notificar ingresos inusuales</span>
+                <span class="toggle-title">{{ n.tipo }} · {{ n.destinatario }}</span>
+                <span class="toggle-desc">{{ n.mensaje }}</span>
               </div>
-              <label class="switch">
-                <input type="checkbox" [checked]="alertasPushAdmin" (change)="togglePushAlert()" />
-                <span class="slider"></span>
-              </label>
+              <span class="notif-date">{{ n.fecha }}</span>
             </div>
-
-            <div class="toggle-item">
-              <div class="toggle-info">
-                <span class="toggle-title">Alertas Email (Propietario)</span>
-                <span class="toggle-desc">Reporte semanal de visitas</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" [checked]="alertasEmailPropietario" (change)="toggleEmailAlert()" />
-                <span class="slider"></span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Umbrales de Mal Uso -->
-          <div class="thresholds-section">
-            <span class="section-subtitle">Umbrales de 'Mal Uso'</span>
-            <p class="section-desc">
-              Tiempo máximo permitido en celda antes de generar alerta de seguridad.
+            <p class="empty-cell" *ngIf="!cargando && notificacionesRecientes.length === 0">
+              Aún no se han enviado notificaciones.
             </p>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label>TIEMPO (HORAS)</label>
-                <input type="number" [(ngModel)]="umbralesMalUso.tiempoHoras" min="1" />
-              </div>
-
-              <div class="form-group">
-                <label>ACCIÓN AUTOMÁTICA</label>
-                <div class="custom-select-wrapper">
-                  <select [(ngModel)]="umbralesMalUso.accionAutomatica">
-                    <option *ngFor="let acc of accionesDisponibles" [value]="acc">
-                      {{ acc }}
-                    </option>
-                  </select>
-                  <span class="material-symbols-outlined select-chevron">expand_more</span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -159,47 +105,56 @@
             <span class="material-symbols-outlined icon-blue">badge</span>
             <h2>Accesos y Personal</h2>
           </div>
-          <button type="button" class="btn-cyan-action" (click)="openNewUserModal()">
+          <button type="button" class="btn-cyan-action" [disabled]="cargando" (click)="openNewUserModal()">
             + Nuevo Usuario
           </button>
         </div>
 
         <div class="card-body">
-          <table class="config-table align-middle">
-            <thead>
-              <tr>
-                <th>Usuario</th>
-                <th>Rol</th>
-                <th class="text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let user of usuariosPersonal">
-                <td>
-                  <div class="user-cell">
-                    <div class="avatar">{{ user.iniciales }}</div>
-                    <div class="details">
-                      <span class="name">{{ user.nombre }}</span>
-                      <span class="subtext">{{ user.turno }} | Cédula: {{ user.cedula }}</span>
+          <div class="table-scroll">
+            <table class="config-table align-middle">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Rol</th>
+                  <th class="text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let user of usuariosPersonal">
+                  <td>
+                    <div class="user-cell">
+                      <div class="avatar">{{ user.iniciales }}</div>
+                      <div class="details">
+                        <span class="name">{{ user.nombre }}<ng-container *ngIf="user.esSesionActual"> (usted)</ng-container></span>
+                        <span class="subtext">{{ user.detalle }} | Cédula: {{ user.cedula }}</span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td>
-                  <span class="role-badge" [class.admin]="user.rol === 'ADMIN'">
-                    {{ user.rol }}
-                  </span>
-                </td>
-                <td class="text-right">
-                  <button
-                    type="button"
-                    [ngClass]="user.activo ? 'btn-text-danger' : 'btn-text-success'"
-                    (click)="toggleUserStatus(user)">
-                    {{ user.activo ? 'Inhabilitar' : 'Habilitar' }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                  <td>
+                    <span class="role-badge" [class.admin]="user.rol === 'ADMIN'">
+                      {{ user.rol }}
+                    </span>
+                  </td>
+                  <td class="text-right">
+                    <span class="text-muted" *ngIf="user.activo === null; else botonEstado">Sin acceso</span>
+                    <ng-template #botonEstado>
+                      <button
+                        type="button"
+                        [ngClass]="user.activo ? 'btn-text-danger' : 'btn-text-success'"
+                        [disabled]="user.esSesionActual || procesandoUsuario === user.cedula"
+                        (click)="toggleUserStatus(user)">
+                        {{ procesandoUsuario === user.cedula ? 'Guardando...' : (user.activo ? 'Inhabilitar' : 'Habilitar') }}
+                      </button>
+                    </ng-template>
+                  </td>
+                </tr>
+                <tr *ngIf="!cargando && usuariosPersonal.length === 0">
+                  <td colspan="3" class="empty-cell">No hay personal registrado.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -217,49 +172,31 @@
           <div class="audit-box">
             <div class="audit-header">
               <span class="audit-title">Cuadre de Caja (Cierre de Turno)</span>
-              <span class="status-badge-active">ACTIVO</span>
+              <span class="status-badge-active" *ngIf="!cargando">{{ ultimoTurno?.estado ?? 'SIN TURNOS' }}</span>
             </div>
-            <p class="audit-desc">Supervisión de conciliación diaria.</p>
+            <p class="audit-desc" *ngIf="ultimoTurno; else sinTurno">
+              Último turno: {{ ultimoTurno.fecha }} · {{ ultimoTurno.guarda }}
+            </p>
+            <ng-template #sinTurno><p class="audit-desc">{{ cargando ? 'Consultando turnos...' : 'Aún no hay turnos registrados.' }}</p></ng-template>
             <div class="audit-meta">
-              <span><span class="material-symbols-outlined meta-icon">schedule</span> Cierre: 10:00 PM</span>
-              <span><span class="material-symbols-outlined meta-icon">verified</span> Requiere Firma Admin</span>
+              <span *ngIf="ultimoTurno"><span class="material-symbols-outlined meta-icon">schedule</span> Horario: {{ ultimoTurno.horario }}</span>
+              <span><span class="material-symbols-outlined meta-icon">verified</span> Conciliados: {{ arqueosConciliados }}</span>
             </div>
           </div>
 
-          <!-- Reportes Automáticos -->
+          <!-- Pendientes de conciliación -->
           <div class="scheduled-reports">
-            <span class="section-subtitle">Programación de Reportes Automáticos</span>
+            <span class="section-subtitle">Seguimiento de turnos</span>
 
             <div class="report-row">
               <div class="report-info">
-                <span class="material-symbols-outlined report-icon">calendar_today</span>
+                <span class="material-symbols-outlined report-icon">pending_actions</span>
                 <div class="details">
-                  <span class="title">Reporte Diario de Ingresos</span>
-                  <span class="subtext">Enviar a: admin@edificio.com</span>
+                  <span class="title">Turnos cerrados sin conciliar</span>
+                  <span class="subtext">Se concilian desde Recaudos con el arqueo de caja</span>
                 </div>
               </div>
-              <div class="custom-select-wrapper compact">
-                <select [(ngModel)]="reporteIngresosFrecuencia">
-                  <option *ngFor="let freq of frecuenciasReporte" [value]="freq">{{ freq }}</option>
-                </select>
-                <span class="material-symbols-outlined select-chevron">expand_more</span>
-              </div>
-            </div>
-
-            <div class="report-row">
-              <div class="report-info">
-                <span class="material-symbols-outlined report-icon">date_range</span>
-                <div class="details">
-                  <span class="title">Auditoría de Ocupación</span>
-                  <span class="subtext">Enviar a: gerencia@edificio.com</span>
-                </div>
-              </div>
-              <div class="custom-select-wrapper compact">
-                <select [(ngModel)]="reporteOcupacionFrecuencia">
-                  <option *ngFor="let freq of frecuenciasReporte" [value]="freq">{{ freq }}</option>
-                </select>
-                <span class="material-symbols-outlined select-chevron">expand_more</span>
-              </div>
+              <span class="count-pill" [class.warning]="turnosPorConciliar > 0">{{ turnosPorConciliar }}</span>
             </div>
           </div>
         </div>
@@ -269,12 +206,12 @@
 
     <!-- Barra Inferior de Acciones Globales -->
     <footer class="settings-actions-bar">
-      <button type="button" class="btn-cancel" (click)="cancelChanges()">
+      <button type="button" class="btn-cancel" [disabled]="guardando || cargando" (click)="cancelChanges()">
         Cancelar Cambios
       </button>
 
-      <button type="button" class="btn-save-global" (click)="saveGlobalConfiguration()">
-        Guardar Configuración Global
+      <button type="button" class="btn-save-global" [disabled]="guardando || cargando" (click)="saveGlobalConfiguration()">
+        {{ guardando ? 'Guardando...' : 'Guardar Configuración Global' }}
       </button>
     </footer>
 
@@ -285,30 +222,47 @@
 <!-- Modal: Registrar Nuevo Usuario / Vigilante                -->
 <!-- ========================================================= -->
 <div class="modal-backdrop" *ngIf="isNewUserModalOpen" (click)="closeNewUserModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+  <div class="modal-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <h2>Registrar Nuevo Usuario / Personal</h2>
-      <button type="button" class="btn-close" (click)="closeNewUserModal()">
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeNewUserModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </header>
 
     <div class="modal-body">
-      <div class="form-group">
-        <label>NOMBRE Y APELLIDO *</label>
-        <input type="text" [(ngModel)]="nuevoUsuarioForm.nombre" placeholder="Ej. Carlos Alberto Pérez" />
-      </div>
-
-      <div class="form-group">
-        <label>CÉDULA / DOCUMENTO DE IDENTIDAD *</label>
-        <input type="text" [(ngModel)]="nuevoUsuarioForm.cedula" placeholder="Ej. 1045678901" />
+      <div class="form-row-modal">
+        <div class="form-group">
+          <label for="nu-pnombre">PRIMER NOMBRE *</label>
+          <input id="nu-pnombre" type="text" maxlength="50" [(ngModel)]="nuevoUsuarioForm.primerNombre" placeholder="Ej. Carlos" />
+        </div>
+        <div class="form-group">
+          <label for="nu-snombre">SEGUNDO NOMBRE</label>
+          <input id="nu-snombre" type="text" maxlength="50" [(ngModel)]="nuevoUsuarioForm.segundoNombre" placeholder="Opcional" />
+        </div>
       </div>
 
       <div class="form-row-modal">
         <div class="form-group">
-          <label>ROL EN EL SISTEMA *</label>
+          <label for="nu-papellido">PRIMER APELLIDO *</label>
+          <input id="nu-papellido" type="text" maxlength="50" [(ngModel)]="nuevoUsuarioForm.primerApellido" placeholder="Ej. Pérez" />
+        </div>
+        <div class="form-group">
+          <label for="nu-sapellido">SEGUNDO APELLIDO *</label>
+          <input id="nu-sapellido" type="text" maxlength="50" [(ngModel)]="nuevoUsuarioForm.segundoApellido" placeholder="Ej. Gómez" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="nu-cedula">CÉDULA / DOCUMENTO DE IDENTIDAD *</label>
+        <input id="nu-cedula" type="text" inputmode="numeric" maxlength="10" [(ngModel)]="nuevoUsuarioForm.cedula" placeholder="Ej. 1045678901" />
+      </div>
+
+      <div class="form-row-modal">
+        <div class="form-group">
+          <label for="nu-rol">ROL EN EL SISTEMA *</label>
           <div class="custom-select-wrapper">
-            <select [(ngModel)]="nuevoUsuarioForm.rol">
+            <select id="nu-rol" [(ngModel)]="nuevoUsuarioForm.rol">
               <option value="GUARDA">Guarda / Vigilante</option>
               <option value="ADMIN">Administrador</option>
             </select>
@@ -316,13 +270,12 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label>TURNO ASIGNADO *</label>
+        <div class="form-group" *ngIf="nuevoUsuarioForm.rol === 'GUARDA'">
+          <label for="nu-empresa">EMPRESA DE VIGILANCIA *</label>
           <div class="custom-select-wrapper">
-            <select [(ngModel)]="nuevoUsuarioForm.turno">
-              <option value="Turno: Mañana">Turno: Mañana (6am - 2pm)</option>
-              <option value="Turno: Tarde">Turno: Tarde (2pm - 10pm)</option>
-              <option value="Turno: Noche">Turno: Noche (10pm - 6am)</option>
+            <select id="nu-empresa" [(ngModel)]="nuevoUsuarioForm.nitEmpresa">
+              <option value="" disabled>Seleccione...</option>
+              <option *ngFor="let empresa of empresas" [value]="empresa.nit">{{ empresa.nombre_empresa }}</option>
             </select>
             <span class="material-symbols-outlined select-chevron">expand_more</span>
           </div>
@@ -330,14 +283,23 @@
       </div>
 
       <div class="form-group">
-        <label>CONTRASEÑA TEMPORAL DE ACCESO *</label>
-        <input type="password" [(ngModel)]="nuevoUsuarioForm.password" placeholder="••••••••" />
+        <label for="nu-password">CONTRASEÑA TEMPORAL DE ACCESO *</label>
+        <input id="nu-password" type="password" autocomplete="new-password" [(ngModel)]="nuevoUsuarioForm.password" placeholder="••••••••" />
+        <p class="form-hint">Mínimo 8 caracteres, que no sean solo números ni parecidos al nombre o la cédula.</p>
       </div>
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn-cancel" (click)="closeNewUserModal()">Cancelar</button>
-      <button type="button" class="btn-submit" (click)="registrarNuevoUsuario()">Guardar y Registrar</button>
+      <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeNewUserModal()">Cancelar</button>
+      <button type="button" class="btn-submit" [disabled]="guardando" (click)="registrarNuevoUsuario()">
+        {{ guardando ? 'Registrando...' : 'Guardar y Registrar' }}
+      </button>
     </footer>
   </div>
 </div>
+
+@if (feedback(); as fb) {
+  <app-modal [title]="fb.title" [type]="fb.type" buttonText="Aceptar" (close)="closeFeedback()">
+    <p>{{ fb.message }}</p>
+  </app-modal>
+}

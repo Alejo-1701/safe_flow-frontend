@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, map } from 'rxjs';
+import { Observable, finalize, map, shareReplay, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
@@ -58,6 +58,56 @@ export class AuthService {
 
   getAccessToken(): string | null {
     return this.sesionActual()?.accessToken ?? null;
+  }
+
+  /** Renovación en curso; se comparte para no pedir varios tokens a la vez. */
+  private renovacionEnCurso$: Observable<string> | null = null;
+
+  /**
+   * Pide un nuevo `access` con el `refresh` guardado (`POST /api/token/refresh/`)
+   * y actualiza la sesión. Si varias peticiones fallan con 401 al mismo tiempo,
+   * todas esperan la misma renovación.
+   */
+  refreshAccessToken(): Observable<string> {
+    const refreshToken = this.sesionActual()?.refreshToken;
+    if (!refreshToken) {
+      return throwError(() => new Error('No hay refresh token en la sesión.'));
+    }
+
+    if (!this.renovacionEnCurso$) {
+      this.renovacionEnCurso$ = this.http
+        .post<{ access: string; refresh?: string }>(`${environment.apiBaseUrl}/token/refresh/`, {
+          refresh: refreshToken,
+        })
+        .pipe(
+          map((respuesta) => {
+            this.actualizarTokens(respuesta.access, respuesta.refresh ?? refreshToken);
+            return respuesta.access;
+          }),
+          finalize(() => (this.renovacionEnCurso$ = null)),
+          shareReplay(1),
+        );
+    }
+
+    return this.renovacionEnCurso$;
+  }
+
+  /** Guarda los tokens nuevos en la sesión y en el almacenamiento donde ya estaba. */
+  private actualizarTokens(accessToken: string, refreshToken: string): void {
+    const actual = this.sesionActual();
+    if (!actual) {
+      return;
+    }
+
+    const actualizada: SessionUser = { ...actual, accessToken, refreshToken };
+    this.sesionActual.set(actualizada);
+
+    for (const kind of ['local', 'session'] as const) {
+      const storage = this.storage(kind);
+      if (storage?.getItem(SESSION_STORAGE_KEY)) {
+        storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(actualizada));
+      }
+    }
   }
 
   getPortalUrl(role: string): string | null {

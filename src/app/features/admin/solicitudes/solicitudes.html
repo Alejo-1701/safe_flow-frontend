@@ -14,34 +14,40 @@
 
       <!-- Buscador General -->
       <div class="search-box">
-        <span class="material-symbols-outlined search-icon">search</span>
+        <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
         <input
           type="text"
-          placeholder="Buscar residente o placa..."
+          placeholder="Buscar residente, documento o placa..."
+          aria-label="Buscar solicitudes"
           [(ngModel)]="searchQuery"
         />
       </div>
     </header>
 
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando solicitudes..." (reintentar)="cargarSolicitudes()"></app-estado-carga>
+
     <!-- Banner "Siguiente en Turno" -->
-    <section class="next-turn-banner" *ngIf="siguienteEnTurno">
+    <section class="next-turn-banner" *ngIf="siguienteEnTurno as turno">
       <div class="turn-left">
         <div class="turn-icon-box">
           <span class="material-symbols-outlined">priority_high</span>
         </div>
         <div class="turn-info">
           <span class="badge-label">SIGUIENTE EN TURNO</span>
-          <h2>{{ siguienteEnTurno.residenteNombre }}</h2>
-          <p>{{ siguienteEnTurno.torreApto }} | Vehículo: {{ siguienteEnTurno.tipoVehiculo }} ({{ siguienteEnTurno.marcaVehiculo }} - {{ siguienteEnTurno.placaVehiculo }})</p>
+          <h2>{{ turno.residenteNombre }}</h2>
+          <p>
+            {{ turno.torreApto }} | Vehículo: {{ turno.tipoVehiculo }}
+            <ng-container *ngIf="turno.placaVehiculo">({{ turno.marcaVehiculo }} - {{ turno.placaVehiculo }})</ng-container>
+          </p>
         </div>
       </div>
 
       <div class="turn-actions">
-        <button type="button" class="btn-secondary-profile" (click)="openPerfilModal()">
+        <button type="button" class="btn-secondary-profile" (click)="openPerfilModal(turno)">
           Ver Perfil
         </button>
-        <button type="button" class="btn-primary-assign" (click)="openAsignarModal()">
-          <span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: middle; margin-right: 2px;">add_circle</span>
+        <button type="button" class="btn-primary-assign" (click)="openAsignarModal(turno)">
+          <span class="material-symbols-outlined icon-inline">add_circle</span>
           Asignar Espacio
         </button>
       </div>
@@ -55,20 +61,20 @@
         <!-- Filtros de Estado y Vehículo -->
         <div class="filter-controls">
           <div class="select-wrapper">
-            <select class="filter-select" [(ngModel)]="filtroEstado">
-              <option value="TODOS">Estado: Todos</option>
-              <option value="PENDIENTE">Pendiente</option>
-              <option value="EN ESPERA">En Espera</option>
+            <select class="filter-select" [(ngModel)]="filtroEstado" aria-label="Filtrar por estado">
+              <option value="Pendiente">Estado: Pendiente</option>
+              <option value="Aprobada">Aprobada</option>
+              <option value="Rechazada">Rechazada</option>
+              <option value="TODOS">Todos</option>
             </select>
             <span class="material-symbols-outlined chevron">expand_more</span>
           </div>
 
           <div class="select-wrapper">
-            <select class="filter-select" [(ngModel)]="filtroTipoVehiculo">
+            <select class="filter-select" [(ngModel)]="filtroTipoVehiculo" aria-label="Filtrar por vehículo">
               <option value="TODOS">Vehículo: Todos</option>
-              <option value="Automóvil">Automóvil</option>
-              <option value="Motocicleta">Motocicleta</option>
-              <option value="Camioneta">Camioneta</option>
+              <option *ngFor="let clase of clasesVehiculo" [value]="clase">{{ clase }}</option>
+              <option value="Sin vehículo registrado">Sin vehículo</option>
             </select>
             <span class="material-symbols-outlined chevron">expand_more</span>
           </div>
@@ -91,53 +97,54 @@
           <tbody>
             <tr *ngFor="let item of filteredSolicitudes">
               <td>
-                <span class="position-badge">{{ item.posicion }}</span>
+                <span class="position-badge" *ngIf="item.posicion; else sinPosicion">{{ item.posicion }}</span>
+                <ng-template #sinPosicion><span class="text-secondary">—</span></ng-template>
               </td>
               <td>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                  <span class="material-symbols-outlined" style="color: #64748b;">person</span>
+                <div class="cell-icon-text">
+                  <span class="material-symbols-outlined icon-muted">person</span>
                   <span class="font-bold">{{ item.residenteNombre }}</span>
                 </div>
               </td>
               <td class="text-secondary">{{ item.torreApto }}</td>
               <td>
-                <div style="display: flex; align-items: center; gap: 0.4rem;">
-                  <span class="material-symbols-outlined" style="color: #38bdf8; font-size: 1.1rem;">
-                    {{ item.categoriaEspacio === 'CARRO' ? 'directions_car' : 'two_wheeler' }}
+                <div class="cell-icon-text">
+                  <span class="material-symbols-outlined icon-accent">
+                    {{ item.categoriaEspacio === 'MOTO' ? 'two_wheeler' : 'directions_car' }}
                   </span>
                   <span>{{ item.tipoVehiculo }}</span>
                 </div>
               </td>
               <td class="text-secondary">{{ item.fechaSolicitud }}</td>
               <td>
-                <span class="status-badge" [ngClass]="item.estado === 'PENDIENTE' ? 'pendiente' : 'en-espera'">
+                <span class="status-badge" [ngClass]="claseEstado(item.estado)">
                   {{ item.estado }}
                 </span>
               </td>
               <td class="action-cell">
-                <button type="button" class="btn-dots" (click)="toggleActionMenu(item.id, $event)" title="Opciones">
+                <button type="button" class="btn-dots" [attr.aria-expanded]="isActionMenuOpenId === item.id" (click)="toggleActionMenu(item.id, $event)" title="Opciones" aria-label="Opciones de la solicitud">
                   <span class="material-symbols-outlined">more_horiz</span>
                 </button>
 
                 <!-- Menú Desplegable de Acciones -->
                 <div class="dropdown-menu" *ngIf="isActionMenuOpenId === item.id" (click)="$event.stopPropagation()">
-                  <button type="button" (click)="openAsignarModal(item)">
+                  <button type="button" [disabled]="item.estado !== 'Pendiente'" (click)="openAsignarModal(item)">
                     <span class="material-symbols-outlined">local_parking</span> Asignar Espacio
                   </button>
                   <button type="button" (click)="openPerfilModal(item)">
                     <span class="material-symbols-outlined">account_circle</span> Ver Perfil
                   </button>
                   <button type="button" (click)="contactarResidente(item)">
-                    <span class="material-symbols-outlined">chat</span> Contactar
+                    <span class="material-symbols-outlined">call</span> Contactar
                   </button>
-                  <button type="button" class="danger" (click)="rechazarSolicitud(item)">
+                  <button type="button" class="danger" [disabled]="item.estado !== 'Pendiente'" (click)="rechazarSolicitud(item)">
                     <span class="material-symbols-outlined">cancel</span> Rechazar
                   </button>
                 </div>
               </td>
             </tr>
 
-            <tr *ngIf="filteredSolicitudes.length === 0">
+            <tr *ngIf="!cargando && filteredSolicitudes.length === 0">
               <td colspan="7" class="text-center-empty">
                 No se encontraron solicitudes registradas con los filtros actuales.
               </td>
@@ -152,7 +159,7 @@
       <div class="stat-card-box">
         <div class="stat-info">
           <span class="label">ESPACIOS DISPONIBLES</span>
-          <span class="value" style="color: #22c55e;">{{ espaciosDisponiblesCount }}</span>
+          <span class="value value-green">{{ espaciosDisponiblesCount }}</span>
         </div>
         <div class="icon-box green">
           <span class="material-symbols-outlined">check_circle</span>
@@ -162,7 +169,7 @@
       <div class="stat-card-box">
         <div class="stat-info">
           <span class="label">SOLICITUDES EN ESPERA</span>
-          <span class="value" style="color: #f59e0b;">{{ solicitudesEnEsperaCount | number:'2.0-0' }}</span>
+          <span class="value value-orange">{{ solicitudesEnEsperaCount | number:'2.0-0' }}</span>
         </div>
         <div class="icon-box orange">
           <span class="material-symbols-outlined">hourglass_top</span>
@@ -172,7 +179,7 @@
       <div class="stat-card-box">
         <div class="stat-info">
           <span class="label">PROMEDIO DE ESPERA</span>
-          <span class="value" style="color: #38bdf8;">3 Días</span>
+          <span class="value value-blue">{{ promedioEsperaTexto }}</span>
         </div>
         <div class="icon-box blue">
           <span class="material-symbols-outlined">schedule</span>
@@ -187,25 +194,38 @@
 <!-- Modal 1: Asignar Espacio de Parqueo                       -->
 <!-- ========================================================= -->
 <div class="modal-backdrop" *ngIf="isAsignarModalOpen && selectedSolicitud" (click)="closeAsignarModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+  <div class="modal-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <h2>Asignar Parqueadero - {{ selectedSolicitud.residenteNombre }}</h2>
-      <button type="button" class="btn-close" (click)="closeAsignarModal()">
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeAsignarModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </header>
 
     <div class="modal-body">
       <div class="info-banner">
-        <p><strong>Vehículo:</strong> {{ selectedSolicitud.tipoVehiculo }} ({{ selectedSolicitud.marcaVehiculo }} - {{ selectedSolicitud.placaVehiculo }})</p>
-        <p><strong>Ubicación:</strong> {{ selectedSolicitud.torreApto }}</p>
-        <p><strong>Categoría requerida:</strong> Espacio para {{ selectedSolicitud.categoriaEspacio }}</p>
+        <p>
+          <strong>Vehículo:</strong> {{ selectedSolicitud.tipoVehiculo }}
+          <ng-container *ngIf="selectedSolicitud.placaVehiculo">({{ selectedSolicitud.marcaVehiculo }} - {{ selectedSolicitud.placaVehiculo }})</ng-container>
+        </p>
+        <p><strong>Motivo:</strong> {{ selectedSolicitud.descripcion }}</p>
+        <p *ngIf="selectedSolicitud.categoriaEspacio"><strong>Categoría requerida:</strong> Espacio para {{ selectedSolicitud.categoriaEspacio }}</p>
       </div>
 
       <div class="form-group">
-        <label>SELECCIONAR CELDA DISPONIBLE (DEL MAPA) *</label>
-        <select class="modal-select" [(ngModel)]="selectedEspacioCelda">
-          <option value="" disabled selected>-- Seleccione una celda libre --</option>
+        <label for="asig-apto">APARTAMENTO AL QUE SE ASIGNA *</label>
+        <select id="asig-apto" class="modal-select" [(ngModel)]="selectedAptoId" [disabled]="selectedSolicitud.apartamentos.length <= 1">
+          <option *ngFor="let apto of selectedSolicitud.apartamentos" [ngValue]="apto.id">{{ apto.etiqueta }}</option>
+        </select>
+        <p class="help-text" *ngIf="selectedSolicitud.apartamentos.length === 0">
+          El solicitante no está vinculado a ningún apartamento.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="asig-celda">SELECCIONAR CELDA DISPONIBLE (DEL MAPA) *</label>
+        <select id="asig-celda" class="modal-select" [(ngModel)]="selectedEspacioCelda">
+          <option value="" disabled>-- Seleccione una celda libre --</option>
           <option *ngFor="let slot of espaciosDisponiblesParaAsignar" [value]="slot.numero">
             Celda #{{ slot.numero }} ({{ slot.tipo }})
           </option>
@@ -217,9 +237,9 @@
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn-cancel" (click)="closeAsignarModal()">Cancelar</button>
-      <button type="button" class="btn-submit" [disabled]="!selectedEspacioCelda" (click)="confirmarAsignacion()">
-        Confirmar Asignación
+      <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeAsignarModal()">Cancelar</button>
+      <button type="button" class="btn-submit" [disabled]="!selectedEspacioCelda || selectedAptoId === null || guardando" (click)="confirmarAsignacion()">
+        {{ guardando ? 'Asignando...' : 'Confirmar Asignación' }}
       </button>
     </footer>
   </div>
@@ -229,10 +249,10 @@
 <!-- Modal 2: Ver Perfil del Residente                         -->
 <!-- ========================================================= -->
 <div class="modal-backdrop" *ngIf="isPerfilModalOpen && selectedSolicitud" (click)="closePerfilModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+  <div class="modal-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <h2>Perfil del Residente - {{ selectedSolicitud.residenteNombre }}</h2>
-      <button type="button" class="btn-close" (click)="closePerfilModal()">
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closePerfilModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </header>
@@ -244,16 +264,28 @@
           <span class="value">{{ selectedSolicitud.residenteNombre }}</span>
         </div>
         <div class="profile-item">
+          <span class="label">DOCUMENTO</span>
+          <span class="value">{{ selectedSolicitud.docResidente }}</span>
+        </div>
+        <div class="profile-item">
           <span class="label">TORRE Y APARTAMENTO</span>
           <span class="value">{{ selectedSolicitud.torreApto }}</span>
         </div>
         <div class="profile-item">
           <span class="label">TELÉFONO DE CONTACTO</span>
-          <span class="value">{{ selectedSolicitud.telefono }}</span>
+          <span class="value">{{ selectedSolicitud.telefono || 'No registrado' }}</span>
         </div>
         <div class="profile-item">
           <span class="label">PLACA DEL VEHÍCULO</span>
-          <span class="value" style="color: #38bdf8; font-weight: 700;">{{ selectedSolicitud.placaVehiculo }}</span>
+          <span class="value value-plate">{{ selectedSolicitud.placaVehiculo || 'Sin vehículo' }}</span>
+        </div>
+        <div class="profile-item">
+          <span class="label">DÍAS EN ESPERA</span>
+          <span class="value">{{ selectedSolicitud.diasEspera }}</span>
+        </div>
+        <div class="profile-item profile-item-full">
+          <span class="label">MOTIVO DE LA SOLICITUD</span>
+          <span class="value">{{ selectedSolicitud.descripcion }}</span>
         </div>
       </div>
     </div>
@@ -263,3 +295,34 @@
     </footer>
   </div>
 </div>
+
+<!-- ========================================================= -->
+<!-- Modal 3: Confirmar Rechazo                                -->
+<!-- ========================================================= -->
+<div class="modal-backdrop" *ngIf="isRechazoModalOpen && selectedSolicitud" (click)="closeRechazoModal()">
+  <div class="modal-container" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <h2>Rechazar solicitud #{{ selectedSolicitud.id }}</h2>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeRechazoModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <p>¿Confirma que desea rechazar la solicitud de <strong>{{ selectedSolicitud.residenteNombre }}</strong>? El residente recibirá una notificación y la solicitud saldrá de la lista de espera.</p>
+    </div>
+
+    <footer class="modal-footer">
+      <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeRechazoModal()">Cancelar</button>
+      <button type="button" class="btn-submit btn-danger" [disabled]="guardando" (click)="confirmarRechazo()">
+        {{ guardando ? 'Rechazando...' : 'Rechazar Solicitud' }}
+      </button>
+    </footer>
+  </div>
+</div>
+
+@if (feedback(); as fb) {
+  <app-modal [title]="fb.title" [type]="fb.type" buttonText="Aceptar" (close)="closeFeedback()">
+    <p>{{ fb.message }}</p>
+  </app-modal>
+}

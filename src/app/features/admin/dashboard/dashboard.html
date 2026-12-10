@@ -17,11 +17,13 @@
       </div>
     </header>
 
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando datos del conjunto..." (reintentar)="cargarDatos()"></app-estado-carga>
+
     <section class="stats-grid">
-      <app-stat-card title="% DE OCUPACIÓN" [value]="metrics.ocupacion" icon="material-symbols-outlined icon-green icon-trend-up"></app-stat-card>
-      <app-stat-card title="RECAUDO HOY" [value]="metrics.recaudo" icon="material-symbols-outlined icon-green icon-money"></app-stat-card>
-      <app-stat-card title="ALERTAS DE SEGURIDAD" [value]="metrics.alertas" trend="Requiere atención" trendType="negative" icon="material-symbols-outlined icon-red icon-alert"></app-stat-card>
-      <app-stat-card title="VISITANTES HOY" [value]="metrics.visitantes" trend="Promedio 72/día" trendType="neutral" icon="material-symbols-outlined icon-yellow icon-location"></app-stat-card>
+      <app-stat-card title="% DE OCUPACIÓN" [value]="metrics.ocupacion" [trend]="metrics.ocupacionTrend" trendType="neutral" icon="material-symbols-outlined icon-green icon-trend-up"></app-stat-card>
+      <app-stat-card title="RECAUDO HOY" [value]="metrics.recaudo" [trend]="metrics.recaudoTrend" trendType="neutral" icon="material-symbols-outlined icon-green icon-money"></app-stat-card>
+      <app-stat-card title="ALERTAS DE SEGURIDAD" [value]="metrics.alertas" [trend]="metrics.alertasTrend" [trendType]="metrics.alertasTrendType" icon="material-symbols-outlined icon-red icon-alert"></app-stat-card>
+      <app-stat-card title="VISITANTES HOY" [value]="metrics.visitantes" [trend]="metrics.visitantesTrend" trendType="neutral" icon="material-symbols-outlined icon-yellow icon-location"></app-stat-card>
     </section>
 
     <section class="dashboard-content">
@@ -38,6 +40,9 @@
               <span class="plate-number">{{ item.placa }}</span>
               <app-status-badge [statusType]="item.tipo === 'RESIDENTE' ? 'info' : 'warning'" [showDot]="false">{{ item.tipo }}</app-status-badge>
               <span class="entry-time">{{ item.horaEntrada }}</span>
+            </li>
+            <li *ngIf="!cargando && recentActivity.length === 0" class="activity-item activity-empty">
+              Sin ingresos registrados.
             </li>
           </ul>
 
@@ -56,7 +61,7 @@
             <h2>Gestión de Usuarios y Accesos</h2>
             <div class="search-box">
               <span class="material-symbols-outlined search-icon">search</span>
-              <input type="text" placeholder="Buscar residente o unidad..." [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" />
+              <input type="text" placeholder="Buscar residente o unidad..." aria-label="Buscar residente o unidad" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" />
             </div>
           </div>
 
@@ -85,8 +90,10 @@
                   </td>
                 </tr>
 
-                <tr *ngIf="paginatedUsersList.length === 0">
-                  <td colspan="4" style="text-align: center; color: #64748b; padding: 2rem;">No se encontraron residentes.</td>
+                <tr *ngIf="!cargando && paginatedUsersList.length === 0">
+                  <td colspan="4" class="empty-cell">
+                    {{ searchTerm ? 'Ningún residente coincide con la búsqueda.' : 'No hay residentes registrados.' }}
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -141,6 +148,9 @@
               <td class="access-cell">{{ entry.horaEntrada }}</td>
               <td class="access-cell">{{ entry.horaSalida }}</td>
             </tr>
+            <tr *ngIf="fullHistory.length === 0">
+              <td colspan="5" class="empty-cell">Sin registros de acceso.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -172,7 +182,7 @@
           </div>
           <div class="form-group">
             <label>NÚMERO DOCUMENTO *</label>
-            <input type="text" placeholder="Ej: 1020304050" [(ngModel)]="newResident.numDocumento" name="numDocumento" required />
+            <input type="text" inputmode="numeric" placeholder="Ej: 1020304050" [(ngModel)]="newResident.numDocumento" name="numDocumento" maxlength="10" required />
           </div>
         </div>
         <div class="form-grid-modal">
@@ -191,38 +201,42 @@
             <input type="text" placeholder="Ej: Pérez" [(ngModel)]="newResident.primerApellido" name="primerApellido" required />
           </div>
           <div class="form-group">
-            <label>SEGUNDO APELLIDO</label>
-            <input type="text" placeholder="Ej: Gómez" [(ngModel)]="newResident.segundoApellido" name="segundoApellido" />
+            <label>SEGUNDO APELLIDO *</label>
+            <input type="text" placeholder="Ej: Gómez" [(ngModel)]="newResident.segundoApellido" name="segundoApellido" maxlength="50" required />
           </div>
         </div>
         <div class="form-grid-modal">
           <div class="form-group">
             <label>CORREO ELECTRÓNICO *</label>
-            <input type="email" placeholder="correo@ejemplo.com" [(ngModel)]="newResident.email" name="email" required />
+            <input type="email" placeholder="correo@ejemplo.com" [(ngModel)]="newResident.email" name="email" maxlength="250" required />
           </div>
           <div class="form-group">
             <label>TELÉFONO *</label>
-            <input type="text" placeholder="Ej: 3001234567" [(ngModel)]="newResident.telefono" name="telefono" required />
+            <input type="tel" placeholder="Ej: 3001234567" [(ngModel)]="newResident.telefono" name="telefono" maxlength="15" required />
           </div>
         </div>
         <div class="form-grid-modal">
           <div class="form-group">
             <label>TORRE *</label>
-            <select [(ngModel)]="newResident.torre" name="torre">
-              <option value="Torre A">Torre A</option>
-              <option value="Torre B">Torre B</option>
-              <option value="Torre C">Torre C</option>
+            <select [(ngModel)]="newResident.torre" (ngModelChange)="onTorreChange()" name="torre">
+              <option *ngFor="let torre of torresDisponibles" [value]="torre">Torre {{ torre }}</option>
             </select>
           </div>
           <div class="form-group">
-            <label>NÚMERO APARTAMENTO *</label>
-            <input type="text" placeholder="Ej: 402" [(ngModel)]="newResident.numeroApto" name="numeroApto" required />
+            <label>APARTAMENTO *</label>
+            <select [(ngModel)]="newResident.idApartamento" name="idApartamento" required>
+              <option [ngValue]="null" disabled>-- Seleccione --</option>
+              <option *ngFor="let apto of aptosDeTorre(newResident.torre)" [ngValue]="apto.id_apartamento">
+                Apto {{ apto.numero_apto }}
+              </option>
+            </select>
           </div>
         </div>
+        <p class="form-hint">Solo se listan los apartamentos ya creados en el sistema.</p>
       </div>
       <footer class="modal-footer">
-        <button type="button" class="btn-cancel" (click)="closeRegisterModal()">Cancelar</button>
-        <button type="submit" class="btn-submit">Guardar Residente</button>
+        <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeRegisterModal()">Cancelar</button>
+        <button type="submit" class="btn-submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar Residente' }}</button>
       </footer>
     </form>
   </div>
@@ -234,11 +248,18 @@
 <app-modal
   *ngIf="isSuccessModalOpen"
   title="¡Registro Exitoso!"
-  message="El residente ha sido registrado y habilitado en el sistema correctamente."
   type="success"
   buttonText="Aceptar"
   (close)="closeSuccessModal()">
+  <p>El residente quedó registrado en el sistema con su apartamento y datos de contacto.</p>
 </app-modal>
+
+<!-- Resultado de acciones (errores de validación o del servidor) -->
+@if (feedback(); as fb) {
+  <app-modal [title]="fb.title" [type]="fb.type" buttonText="Aceptar" (close)="closeFeedback()">
+    <p>{{ fb.message }}</p>
+  </app-modal>
+}
 
 <!-- ========================================================= -->
 <!-- 4. Modal Nativa de Detalles / Edición de Residente        -->
@@ -262,37 +283,48 @@
             <h3 style="margin: 0; font-size: 1.1rem; color: #e2e8f0;">{{ selectedUser.residenteNombre }}</h3>
             <span style="font-size: 0.8rem; color: #94a3b8;">Último acceso: {{ selectedUser.ultimoAcceso }}</span>
           </div>
-          <select [(ngModel)]="selectedUser.estado" name="estadoUsuario" style="background-color: #0f172a; border: 1px solid #334155; padding: 0.4rem; border-radius: 6px; color: #e2e8f0; outline: none; cursor: pointer;">
+          <select
+            class="estado-select"
+            [(ngModel)]="selectedUser.estado"
+            name="estadoUsuario"
+            aria-label="Estado de acceso"
+            [disabled]="selectedUser.estado === 'SIN ACCESO'"
+            [title]="selectedUser.estado === 'SIN ACCESO' ? 'El residente no tiene perfil de acceso al sistema' : 'Habilitar o inhabilitar el acceso'">
             <option value="ACTIVO">ACTIVO</option>
             <option value="INACTIVO">INACTIVO</option>
+            <option value="SIN ACCESO" disabled>SIN ACCESO</option>
           </select>
         </div>
 
         <div class="form-grid-modal">
           <div class="form-group">
             <label>NÚMERO DOCUMENTO</label>
-            <input type="text" [(ngModel)]="selectedUser.documento" name="detDocumento" />
+            <input type="text" [value]="selectedUser.documento" name="detDocumento" readonly />
           </div>
           <div class="form-group">
             <label>UNIDAD (TORRE - APTO)</label>
-            <input type="text" [(ngModel)]="selectedUser.unidad" name="detUnidad" />
+            <select [(ngModel)]="selectedUser.idApartamento" name="detUnidad">
+              <option *ngFor="let apto of apartamentos" [ngValue]="apto.id_apartamento">
+                Torre {{ apto.torre }} - Apto {{ apto.numero_apto }}
+              </option>
+            </select>
           </div>
         </div>
 
         <div class="form-grid-modal">
           <div class="form-group">
             <label>CORREO ELECTRÓNICO</label>
-            <input type="email" [(ngModel)]="selectedUser.residenteEmail" name="detEmail" />
+            <input type="email" [(ngModel)]="selectedUser.residenteEmail" name="detEmail" maxlength="250" placeholder="Sin correo" />
           </div>
           <div class="form-group">
             <label>TELÉFONO</label>
-            <input type="text" [(ngModel)]="selectedUser.telefono" name="detTelefono" />
+            <input type="tel" [(ngModel)]="selectedUser.telefono" name="detTelefono" maxlength="15" placeholder="Sin teléfono" />
           </div>
         </div>
       </div>
       <footer class="modal-footer">
-        <button type="button" class="btn-cancel" (click)="closeUserDetail()">Cancelar</button>
-        <button type="submit" class="btn-submit">Guardar Cambios</button>
+        <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeUserDetail()">Cancelar</button>
+        <button type="submit" class="btn-submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar Cambios' }}</button>
       </footer>
     </form>
   </div>
