@@ -30,6 +30,28 @@
           Sincronizado: {{ ultimaSync() }}
         </span>
 
+        @if (cargando()) {
+          <p class="sync-pill">Cargando datos del turno…</p>
+        }
+
+        @if (!cargando() && !turnoActual()) {
+          <div class="guardia-mensaje error turno-banner">
+            <span>No hay un turno abierto para este guardia hoy.</span>
+            <button type="button" class="cta cta-primary turno-open-btn" (click)="abrirTurno()" [disabled]="abriendoTurno()">
+              <span class="material-symbols-outlined" aria-hidden="true">play_circle</span>
+              {{ abriendoTurno() ? 'Abriendo turno...' : 'Abrir turno' }}
+            </button>
+          </div>
+        }
+
+        @if (mensajeError()) {
+          <p class="guardia-mensaje error">{{ mensajeError() }}</p>
+        }
+
+        @if (mensajeOk()) {
+          <p class="guardia-mensaje ok">{{ mensajeOk() }}</p>
+        }
+
         <!-- Módulo de acceso rápido -->
         <app-card-widget class="quick" title="Módulo de Acceso Rápido">
           <div class="quick-row">
@@ -228,7 +250,9 @@
             </div>
             <div class="info-row">
               <span class="info-label">Turno:</span>
-              <span class="info-value badge-turn">Turno 01 (Activo)</span>
+              <span class="info-value badge-turn">
+                {{ turnoActual() ? ('Turno ' + turnoActual()?.id_turno + ' (' + turnoActual()?.estado + ')') : 'Sin turno abierto' }}
+              </span>
             </div>
           </div>
         </div>
