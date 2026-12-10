@@ -11,43 +11,69 @@
     src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
 }
 
+/* =============================================================================
+   Tokens de diseño de Safe Flow
+   -----------------------------------------------------------------------------
+   Paleta pizarra neutra y mate (sin tinte azul) para jornadas largas frente al
+   monitor, con un único acento verde petróleo y sin brillos ni sombras de neón.
+   Las vistas deben consumir estos tokens en vez de escribir el color a mano.
+   Contrastes verificados contra --bg-card (#222933) para WCAG 2.2 AA.
+   ============================================================================= */
 :root {
-    --bg-main: #121826;
-    --bg-card: #1E293B;
+    /* Superficies */
+    --bg-main: #1C222B;             /* lienzo de la aplicación */
+    --bg-card: #222933;             /* tarjetas, paneles y sidebar */
+    --bg-elevated: #283039;         /* cabeceras de tabla, hover fuerte */
+    --bg-input: #1A2029;            /* campos, placas y chips (hundido) */
 
-    --text-primary: #E2E8F0;
+    /* Texto (de más a menos énfasis) */
+    --text-strong: #F3F5F7;         /* títulos */
+    --text-primary: #E7EAEE;        /* texto base */
+    --text-secondary: #C4CBD3;      /* texto de tablas */
+    --text-muted: #AAB3BE;          /* texto secundario (≈7:1) */
+    --text-subtle: #8D97A3;         /* ayudas y placeholders (≈5:1) */
 
-    --color-accent: #38BDF8;
-    --status-free: #22C55E;
-    --status-full: #F59E0B;
-    --status-danger: #EF4444;
+    /* Bordes: 1px que delimitan cada módulo */
+    --border-subtle: #2B333E;
+    --border-color: #333C48;
+    --border-strong: #46505D;
 
-    /* Paleta ampliada: superficies hundidas, jerarquía de texto, bordes
-       y estados. Las vistas deben consumir estos tokens en vez de escribir
-       el color a mano. */
-    --bg-input: #111827;            /* campos, placas y chips */
-    --text-strong: #F8FAFC;         /* títulos */
-    --text-secondary: #CBD5E1;      /* texto de tablas */
-    --text-muted: #94A3B8;          /* texto secundario */
-    --text-subtle: #64748B;         /* placeholders y ayudas */
-    --border-subtle: #29374B;
-    --border-color: #334155;
-    --border-strong: #475569;
-    --color-accent-strong: #7DD3FC; /* hover del acento */
-    --on-accent: #082F49;           /* texto sobre el acento */
-    --color-purple: #A78BFA;        /* acento decorativo (avatares) */
+    /* Acento único: verde petróleo sobrio */
+    --color-accent: #2EA08E;
+    --color-accent-strong: #37B19E; /* hover del acento */
+    --color-accent-text: #5CC4B2;   /* acento usado como texto o enlace */
+    --on-accent: #0D1F1C;           /* texto sobre el acento (≈5.5:1; blanco no cumple AA) */
+    --color-primary: var(--color-accent); /* alias heredado de componentes antiguos */
+    --color-purple: #AAB3BE;        /* heredado: los avatares ahora son neutros */
+
+    /* Estados */
+    --status-free: #4CBF8F;         /* ok, disponible, activo */
+    --status-full: #DCAA4E;         /* advertencia, visitante, pendiente */
+    --status-danger: #E8746B;       /* error, alerta, rechazado */
+    --status-info: #7FA7D1;         /* informativo neutro */
+    --on-status: #14181D;           /* texto sobre un fondo de estado sólido (blanco no cumple AA) */
 
     /* Tintes translúcidos: estados, hover, divisores y telones. Se declaran
        aquí para que las vistas no repitan color-mix() en cada regla. */
-    --bg-hover: rgba(255, 255, 255, 0.04);
-    --divider: rgba(148, 163, 184, 0.1);
-    --scrim: rgba(2, 6, 23, 0.78);
-    --color-accent-soft: rgba(56, 189, 248, 0.13);
-    --color-accent-border: rgba(56, 189, 248, 0.35);
-    --status-free-soft: rgba(34, 197, 94, 0.14);
-    --status-free-border: rgba(34, 197, 94, 0.35);
-    --status-danger-soft: rgba(239, 68, 68, 0.14);
-    --status-danger-border: rgba(239, 68, 68, 0.35);
+    --bg-hover: rgba(255, 255, 255, 0.03);
+    --divider: rgba(170, 179, 190, 0.12);
+    --scrim: rgba(10, 13, 17, 0.72);
+    --color-accent-soft: rgba(46, 160, 142, 0.14);
+    --color-accent-border: rgba(46, 160, 142, 0.45);
+    --status-free-soft: rgba(76, 191, 143, 0.13);
+    --status-free-border: rgba(76, 191, 143, 0.4);
+    --status-warn-soft: rgba(220, 170, 78, 0.13);
+    --status-warn-border: rgba(220, 170, 78, 0.45);
+    --status-danger-soft: rgba(232, 116, 107, 0.13);
+    --status-danger-border: rgba(232, 116, 107, 0.45);
+    --status-info-soft: rgba(127, 167, 209, 0.13);
+    --status-info-border: rgba(127, 167, 209, 0.4);
+
+    /* Forma y tipografía */
+    --radius-sm: 6px;
+    --radius: 10px;
+    --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace;
+    --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.35); /* solo modales y menús flotantes */
 }
 
 body {
@@ -55,6 +81,13 @@ body {
     color: var(--text-primary);
     margin: 0;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    line-height: 1.45;
+}
+
+/* Foco visible y consistente para navegación con teclado en toda la app. */
+:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
 }
 
 .material-symbols-outlined {
@@ -100,7 +133,7 @@ body {
 
 .form-hint {
     margin: 0.25rem 0 0;
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     color: var(--text-muted);
 }
 

@@ -1,65 +1,68 @@
+/* Botón compartido. Solo tokens globales de styles.scss.
+   Sin sombras luminosas ni desplazamientos: el cambio de color basta. */
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 0.5rem;
   width: 100%;
-  padding: 14px 24px;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  border-radius: 8px;
-  border: none;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
   box-sizing: border-box;
 
   &.btn-primary {
-    background-color: #38bdf8;
-    color: #121826;
-    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+    background-color: var(--color-accent);
+    color: var(--on-accent);
 
     &:hover:not(:disabled) {
-      background-color: #0ea5e9;
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
-    }
-
-    &:active:not(:disabled) {
-      transform: translateY(0);
+      background-color: var(--color-accent-strong);
     }
   }
 
   &.btn-secondary {
-    background-color: #1e293b;
-    color: #e2e8f0;
+    background-color: transparent;
+    border-color: var(--border-color);
+    color: var(--text-primary);
 
     &:hover:not(:disabled) {
-      background-color: #334155;
+      background-color: var(--bg-elevated);
     }
   }
 
   &.btn-outline {
     background-color: transparent;
-    border: 2px solid #38bdf8;
-    color: #38bdf8;
+    border-color: var(--color-accent-border);
+    color: var(--color-accent-text);
 
     &:hover:not(:disabled) {
-      background-color: rgba(56, 189, 248, 0.1);
+      background-color: var(--color-accent-soft);
     }
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: not-allowed;
-    box-shadow: none;
   }
 
   .btn-icon {
-    transition: transform 0.2s ease;
+    transition: transform 0.15s ease;
   }
 
-  &:hover .btn-icon {
-    transform: translateX(4px);
+  &:hover:not(:disabled) .btn-icon {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn .btn-icon {
+    transition: none;
   }
 }

@@ -2,82 +2,89 @@
 <div class="mobile-topbar">
   <div class="mobile-brand">
     <div class="brand-logo">
-      <img src="assets/images/logo.png" alt="Safe Flow Logo" class="logo-img" />
+      <img src="assets/images/logo.png" alt="" class="logo-img" />
     </div>
-    <h1>Safe Flow</h1>
+    <span class="brand-name">Safe Flow</span>
   </div>
 
   <button
     type="button"
     class="btn-hamburger"
     (click)="toggleMobileMenu()"
+    [attr.aria-expanded]="isMobileMenuOpen"
     [attr.aria-label]="isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'">
-    <span class="material-symbols-outlined">
+    <span class="material-symbols-outlined" aria-hidden="true">
       {{ isMobileMenuOpen ? 'close' : 'menu' }}
     </span>
   </button>
 </div>
 
-<!-- Fondo oscuro semitransparente al abrir menú móvil -->
-<div
-  class="sidebar-backdrop"
-  *ngIf="isMobileMenuOpen"
-  (click)="closeMobileMenu()">
-</div>
+<!-- Fondo semitransparente al abrir el menú móvil -->
+@if (isMobileMenuOpen) {
+  <div class="sidebar-backdrop" (click)="closeMobileMenu()"></div>
+}
 
-<!-- Panel Sidebar principal -->
-<aside [class.mobile-open]="isMobileMenuOpen">
+<!-- Panel lateral principal -->
+<aside [class.mobile-open]="isMobileMenuOpen" aria-label="Menú principal">
   <div class="sidebar-header">
     <div class="brand-logo">
-      <img src="assets/images/logo.png" alt="Safe Flow Logo" class="logo-img" />
+      <img src="assets/images/logo.png" alt="" class="logo-img" />
     </div>
-    <h1>Safe Flow</h1>
+    <span class="brand-name">Safe Flow</span>
 
     <button type="button" class="btn-close-mobile" (click)="closeMobileMenu()" aria-label="Cerrar menú">
-      <span class="material-symbols-outlined">close</span>
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
     </button>
   </div>
 
   <nav>
-    @for (item of displayNavItems; track item.route) {
-      <a [routerLink]="getFullRoute(item.route)"
-         class="nav-item group"
-         [class.nav-item-active]="isActive(item)"
-         [attr.aria-current]="isActive(item) ? 'page' : null"
-         (click)="closeMobileMenu()">
-
-        <span class="material-symbols-outlined nav-icon" aria-hidden="true">{{ item.icon }}</span>
-        <span>{{ item.label }}</span>
-      </a>
+    @for (section of navSections; track $index) {
+      <div class="nav-section">
+        @if (section.title) {
+          <p class="nav-section-title">{{ section.title }}</p>
+        }
+        @for (item of section.items; track item.route) {
+          <a
+            [routerLink]="getFullRoute(item.route)"
+            class="nav-item"
+            [class.nav-item-active]="isActive(item)"
+            [attr.aria-current]="isActive(item) ? 'page' : null"
+            (click)="closeMobileMenu()">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">{{ item.icon }}</span>
+            <span class="nav-label">{{ item.label }}</span>
+          </a>
+        }
+      </div>
     }
   </nav>
 
   <div class="sidebar-footer">
-
-    <!-- Botón de actualización de datos condicional (solo aparece en tu pantalla de guardia) -->
-    <div *ngIf="showUpdateData" class="update-data-container" style="margin-bottom: 12px; padding: 0 8px;">
-      <button
-        type="button"
-        class="btn-update-data"
-        (click)="triggerUpdateData()"
-        style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px; background-color: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer;">
+    <!-- Actualización de datos: solo la usa la pantalla de guardia -->
+    @if (showUpdateData) {
+      <button type="button" class="btn-update-data" (click)="triggerUpdateData()">
         <span class="material-symbols-outlined" aria-hidden="true">sync</span>
-        <span>Actualizar Datos</span>
+        <span>Actualizar datos</span>
+      </button>
+    }
+
+    <div class="sidebar-user">
+      <div class="sidebar-profile">
+        <div class="profile-avatar" aria-hidden="true">
+          @if (userInitials) {
+            {{ userInitials }}
+          } @else {
+            <span class="material-symbols-outlined footer-icon">person</span>
+          }
+        </div>
+        <div class="profile-info">
+          <p class="profile-name">{{ usuarioVisible.name }}</p>
+          <p class="profile-role">{{ usuarioVisible.role }}</p>
+        </div>
+      </div>
+
+      <button (click)="logout()" type="button" class="btn-logout" title="Cerrar sesión" aria-label="Cerrar sesión">
+        <span class="material-symbols-outlined logout-icon" aria-hidden="true">logout</span>
       </button>
     </div>
-
-    <div class="sidebar-profile">
-      <div class="profile-avatar">
-        <span class="material-symbols-outlined footer-icon" aria-hidden="true">person</span>
-      </div>
-      <div class="profile-info">
-        <p class="profile-name">{{ usuarioVisible.name }}</p>
-        <p class="profile-role">{{ usuarioVisible.role }}</p>
-      </div>
-    </div>
-
-    <button (click)="logout()" type="button" title="Cerrar sesión">
-      <span class="material-symbols-outlined logout-icon" aria-hidden="true">logout</span>
-    </button>
   </div>
 </aside>

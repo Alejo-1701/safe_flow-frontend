@@ -141,7 +141,7 @@
       <div class="arqueo-right">
         <div class="amount-box">
           <span class="label">MONTO POR CONCILIAR</span>
-          <span class="value">${{ arqueoPendiente.totalGeneral | number }} COP</span>
+          <span class="value">{{ cop(arqueoPendiente.totalGeneral) }}</span>
         </div>
         <button type="button" class="btn-arqueo" (click)="openArqueoModal()">Ver Arqueo</button>
       </div>
@@ -178,22 +178,22 @@
       <div class="arqueo-summary-box">
         <div class="summary-item">
           <span class="label">TOTAL EFECTIVO</span>
-          <span class="value">${{ arqueoPendiente.totalEfectivo | number }} COP</span>
+          <span class="value">{{ cop(arqueoPendiente.totalEfectivo) }}</span>
         </div>
         <div class="summary-item">
           <span class="label">TOTAL PAGOS DIGITALES</span>
-          <span class="value">${{ arqueoPendiente.totalDigital | number }} COP</span>
+          <span class="value">{{ cop(arqueoPendiente.totalDigital) }}</span>
         </div>
         <div class="summary-item total">
           <span class="label">TOTAL GENERAL</span>
-          <span class="value">${{ arqueoPendiente.totalGeneral | number }} COP</span>
+          <span class="value">{{ cop(arqueoPendiente.totalGeneral) }}</span>
         </div>
       </div>
 
       <div class="section-block">
         <h3>Desglose de Transacciones del Turno</h3>
         <p class="desc-modal">El turno estuvo a cargo del guarda <strong>{{ arqueoPendiente.guardaNombre }}</strong> con un total de {{ arqueoPendiente.cantidadTransacciones }} transacciones registradas.</p>
-        <p class="desc-modal">Recaudo físico reportado por el guarda: <strong>${{ arqueoPendiente.recaudoFisico | number }} COP</strong>. Al confirmar, el sistema lo compara con el efectivo registrado y marca el turno como cuadrado o con descuadre.</p>
+        <p class="desc-modal">Recaudo físico reportado por el guarda: <strong>{{ cop(arqueoPendiente.recaudoFisico) }}</strong>. Al confirmar, el sistema lo compara con el efectivo registrado y marca el turno como cuadrado o con descuadre.</p>
       </div>
     </div>
 

@@ -1,69 +1,102 @@
+/* Diálogo de confirmación compartido. Solo tokens globales de styles.scss. */
+
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.7);
+  inset: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 1000;
+  padding: 1rem;
+  background-color: var(--scrim);
+  z-index: 3000;
 }
 
 .modal-content {
-  background: var(--bg-card, #1e293b);
-  color: var(--text-primary, #f8fbff);
-  padding: 2rem;
-  border-radius: 12px;
-  max-width: 500px;
-  width: 90%;
+  width: 100%;
+  max-width: 440px;
   max-height: 90vh;
   overflow-y: auto;
+  padding: 1.75rem 1.75rem 1.5rem;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
   text-align: center;
-  border: 1px solid #334155;
-  margin: 1rem;
   box-sizing: border-box;
 
   * {
     box-sizing: border-box;
   }
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
 }
 
-.icon-success {
-  font-size: 3rem;
-  color: #22c55e;
+.icon-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
   margin-bottom: 1rem;
-}
+  border-radius: 50%;
 
-.icon-error {
-  font-size: 3rem;
-  color: #ef4444;
-  margin-bottom: 1rem;
-}
-
-.modal-content.error h2 {
-  color: #ef4444;
-}
-
-button {
-  background: var(--color-primary, #38bdf8);
-  color: #0f172a;
-  border: none;
-  padding: 0.75rem 2rem;
-  border-radius: 8px;
-  cursor: pointer;
-  margin-top: 1.5rem;
-  font-weight: bold;
-
-  &.error {
-    background: #ef4444;
-    color: #fff;
+  .material-symbols-outlined {
+    font-size: 30px;
   }
 
   &.success {
-    background: #22c55e;
-    color: #0f172a;
+    background-color: var(--status-free-soft);
+    color: var(--status-free);
+  }
+
+  &.error {
+    background-color: var(--status-danger-soft);
+    color: var(--status-danger);
   }
 }
 
+.modal-body {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+
+  :where(p) {
+    margin: 0;
+  }
+}
+
+.modal-action {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 1.5rem;
+  padding: 0 1.5rem;
+  background-color: var(--color-accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-accent-strong);
+  }
+}
+
+// En errores la acción es neutra: el rojo ya está en el icono, no hace falta repetirlo.
+.modal-content.error .modal-action {
+  background-color: var(--bg-elevated);
+  color: var(--text-strong);
+  border: 1px solid var(--border-color);
+
+  &:hover {
+    background-color: var(--border-color);
+  }
+}

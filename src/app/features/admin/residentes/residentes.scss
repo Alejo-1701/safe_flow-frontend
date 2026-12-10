@@ -2,15 +2,15 @@
   display: block;
   width: 100%;
   min-height: 100vh;
-  background-color: var(--bg-main, #121826);
-  color: var(--text-primary, #e2e8f0);
+  background-color: var(--bg-main);
+  color: var(--text-primary);
   box-sizing: border-box;
 }
 .app-layout {
   display: flex;
   height: 100vh;
   width: 100%;
-  background-color: var(--bg-main, #121826);
+  background-color: var(--bg-main);
   overflow: hidden;
 
   @media (max-width: 1024px) {
@@ -59,7 +59,7 @@ app-sidebar {
     margin: 0;
     font-size: 1.75rem;
     font-weight: 700;
-    color: var(--text-primary, #e2e8f0);
+    color: var(--text-primary);
 
     @media (max-width: 768px) {
       font-size: 1.4rem;
@@ -69,10 +69,10 @@ app-sidebar {
   p {
     margin: 0.35rem 0 0;
     font-size: 0.9rem;
-    color: #8b9bb4;
+    color: var(--text-muted);
 
     @media (max-width: 768px) {
-      font-size: 0.8rem;
+      font-size: 0.85rem;
     }
   }
 }
@@ -81,7 +81,7 @@ app-sidebar {
 .search-toolbar {
   display: flex;
   gap: 1rem;
-  background-color: var(--bg-card, #1e293b);
+  background-color: var(--bg-card);
   padding: 0.85rem 1rem;
   border-radius: 12px;
   align-items: center;
@@ -97,26 +97,26 @@ app-sidebar {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    background-color: #0f172a;
-    border: 1px solid #334155;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 0.55rem 0.85rem;
 
     .search-icon {
       font-size: 1.25rem;
-      color: #64748b;
+      color: var(--text-subtle);
     }
 
     input {
       background: transparent;
       border: none;
       outline: none;
-      color: var(--text-primary, #e2e8f0);
-      font-size: 0.875rem;
+      color: var(--text-primary);
+      font-size: 0.9rem;
       width: 100%;
 
       &::placeholder {
-        color: #64748b;
+        color: var(--text-subtle);
       }
     }
   }
@@ -132,12 +132,12 @@ app-sidebar {
 
     select {
       appearance: none;
-      background-color: #0f172a;
-      border: 1px solid #334155;
-      color: var(--text-primary, #e2e8f0);
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       border-radius: 8px;
       padding: 0.55rem 2.5rem 0.55rem 1rem;
-      font-size: 0.875rem;
+      font-size: 0.9rem;
       outline: none;
       cursor: pointer;
 
@@ -149,7 +149,7 @@ app-sidebar {
     .chevron-icon {
       position: absolute;
       right: 0.75rem;
-      color: #8b9bb4;
+      color: var(--text-muted);
       pointer-events: none;
       font-size: 1.2rem;
     }
@@ -158,7 +158,7 @@ app-sidebar {
 
 /* Tabla del Directorio */
 .directory-card {
-  background-color: var(--bg-card, #1e293b);
+  background-color: var(--bg-card);
   border-radius: 12px;
   padding: 1rem 1.25rem;
   display: flex;
@@ -172,22 +172,22 @@ app-sidebar {
   .directory-table {
     width: 100%;
     border-collapse: collapse;
-    color: var(--text-primary, #e2e8f0);
+    color: var(--text-primary);
     min-width: 600px;
 
     th {
       text-align: left;
       padding: 1rem;
-      color: #8b9bb4;
-      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
       font-weight: 700;
       letter-spacing: 0.05em;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     td {
       padding: 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--border-subtle);
       font-size: 0.9rem;
       vertical-align: middle;
     }
@@ -201,9 +201,9 @@ app-sidebar {
         width: 36px;
         height: 36px;
         border-radius: 50%;
-        background-color: #334155;
-        color: var(--text-primary, #e2e8f0);
-        font-size: 0.75rem;
+        background-color: var(--border-color);
+        color: var(--text-primary);
+        font-size: 0.8rem;
         font-weight: 700;
         display: flex;
         align-items: center;
@@ -216,7 +216,7 @@ app-sidebar {
     }
 
     .text-secondary {
-      color: #94a3b8;
+      color: var(--text-muted);
     }
 
     .vehicles-container {
@@ -225,20 +225,20 @@ app-sidebar {
       flex-wrap: wrap;
 
       .plate-pill {
-        background-color: rgba(14, 165, 233, 0.15);
-        color: #38bdf8;
-        border: 1px solid rgba(56, 189, 248, 0.3);
+        background-color: var(--color-accent-soft);
+        color: var(--color-accent);
+        border: 1px solid var(--color-accent-border);
         padding: 0.2rem 0.65rem;
         border-radius: 20px;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         font-weight: 600;
         letter-spacing: 0.03em;
       }
     }
 
     .no-vehicle-text {
-      color: #64748b;
-      font-size: 0.85rem;
+      color: var(--text-subtle);
+      font-size: 0.9rem;
     }
 
     .actions-cell {
@@ -247,9 +247,9 @@ app-sidebar {
       .btn-detail {
         background: transparent;
         border: none;
-        color: #38bdf8;
+        color: var(--color-accent);
         font-weight: 700;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         letter-spacing: 0.05em;
         cursor: pointer;
         display: inline-flex;
@@ -272,24 +272,24 @@ app-sidebar {
     justify-content: space-between;
     align-items: center;
     padding-top: 1rem;
-    color: #64748b;
-    font-size: 0.8rem;
+    color: var(--text-subtle);
+    font-size: 0.85rem;
 
     .pagination-controls {
       display: flex;
       gap: 0.3rem;
 
       .btn-page {
-        background-color: #0f172a;
-        border: 1px solid #334155;
-        color: #8b9bb4;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
         padding: 0.25rem 0.6rem;
         border-radius: 4px;
         cursor: pointer;
 
         &:hover:not(:disabled) {
-          color: #e2e8f0;
-          border-color: #38bdf8;
+          color: var(--text-primary);
+          border-color: var(--color-accent);
         }
 
         &:disabled {
@@ -305,7 +305,7 @@ app-sidebar {
   width: 100%;
 }
 
-.icon-blue { color: var(--color-accent, #38bdf8); }
+.icon-blue { color: var(--color-accent); }
 .icon-group::before { content: 'group'; }
 
 /* =============================================================================
@@ -318,8 +318,7 @@ app-sidebar {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
+  background-color: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -329,15 +328,15 @@ app-sidebar {
 }
 
 .modal-container {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   width: 100%;
   max-width: 580px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-overlay);
   overflow: hidden;
 
   .modal-header {
@@ -345,19 +344,19 @@ app-sidebar {
     justify-content: space-between;
     align-items: center;
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-color);
 
     h2 {
       margin: 0;
       font-size: 1.15rem;
       font-weight: 700;
-      color: var(--text-primary, #e2e8f0);
+      color: var(--text-primary);
     }
 
     .btn-close {
       background: transparent;
       border: none;
-      color: #64748b;
+      color: var(--text-subtle);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -366,8 +365,8 @@ app-sidebar {
       border-radius: 6px;
 
       &:hover {
-        color: #e2e8f0;
-        background-color: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        background-color: var(--bg-hover);
       }
     }
   }
@@ -385,14 +384,14 @@ app-sidebar {
       align-items: center;
       gap: 1rem;
       padding-bottom: 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid var(--border-subtle);
 
       .avatar-large {
         width: 50px;
         height: 50px;
         border-radius: 50%;
-        background-color: #334155;
-        color: var(--text-primary, #e2e8f0);
+        background-color: var(--border-color);
+        color: var(--text-primary);
         font-size: 1.1rem;
         font-weight: 700;
         display: flex;
@@ -404,12 +403,12 @@ app-sidebar {
         h3 {
           margin: 0;
           font-size: 1.15rem;
-          color: var(--text-primary, #e2e8f0);
+          color: var(--text-primary);
         }
         p {
           margin: 0.2rem 0 0;
-          font-size: 0.85rem;
-          color: #94a3b8;
+          font-size: 0.9rem;
+          color: var(--text-muted);
         }
       }
     }
@@ -420,8 +419,8 @@ app-sidebar {
       gap: 1rem;
 
       .info-item {
-        background-color: #0f172a;
-        border: 1px solid #334155;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
         padding: 0.75rem 1rem;
         display: flex;
@@ -429,15 +428,15 @@ app-sidebar {
         gap: 0.25rem;
 
         .label {
-          font-size: 0.7rem;
+          font-size: 0.8rem;
           font-weight: 700;
-          color: #64748b;
+          color: var(--text-subtle);
           letter-spacing: 0.05em;
         }
 
         .value {
           font-size: 0.9rem;
-          color: var(--text-primary, #e2e8f0);
+          color: var(--text-primary);
           font-weight: 600;
         }
       }
@@ -449,9 +448,9 @@ app-sidebar {
       gap: 0.5rem;
 
       .label {
-        font-size: 0.7rem;
+        font-size: 0.8rem;
         font-weight: 700;
-        color: #64748b;
+        color: var(--text-subtle);
         letter-spacing: 0.05em;
       }
     }
@@ -472,25 +471,25 @@ app-sidebar {
       gap: 0.35rem;
 
       label {
-        font-size: 0.7rem;
+        font-size: 0.8rem;
         font-weight: 700;
-        color: #64748b;
+        color: var(--text-subtle);
         letter-spacing: 0.05em;
       }
 
       input, select {
-        background-color: #0f172a;
-        border: 1px solid #334155;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
         padding: 0.55rem 0.85rem;
-        color: var(--text-primary, #e2e8f0);
-        font-size: 0.85rem;
+        color: var(--text-primary);
+        font-size: 0.9rem;
         outline: none;
         width: 100%;
         box-sizing: border-box;
 
         &:focus {
-          border-color: #38bdf8;
+          border-color: var(--color-accent);
         }
       }
 
@@ -506,38 +505,36 @@ app-sidebar {
     align-items: center;
     gap: 0.75rem;
     padding: 1rem 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background-color: rgba(15, 23, 42, 0.5);
+    border-top: 1px solid var(--border-color);
+    background-color: var(--bg-input);
 
     .btn-cancel {
       background-color: transparent;
-      border: 1px solid #334155;
-      color: var(--text-primary, #e2e8f0);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       border-radius: 8px;
       padding: 0.55rem 1.15rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
 
       &:hover {
-        background-color: #334155;
+        background-color: var(--border-color);
       }
     }
 
     .btn-submit {
-      background-color: #38bdf8;
-      color: #0f172a;
+      background-color: var(--color-accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 8px;
       padding: 0.55rem 1.25rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
 
       &:hover {
-        background-color: #0284c7;
-        color: #ffffff;
+        background-color: var(--color-accent-strong);
       }
     }
   }

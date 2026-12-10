@@ -9,6 +9,7 @@ import { EmpresaVigilanciaApi } from '../../../core/models/admin-api.model';
 import {
   aNumero,
   documentoValido,
+  formatearCOP,
   horaCorta,
   iniciales,
   mensajeDeError,
@@ -77,6 +78,8 @@ interface Feedback {
   styleUrls: ['./configuracion.scss'],
 })
 export class ConfiguracionComponent implements OnInit {
+  /** Formato colombiano ($ 1.200) en el template; el pipe `number` usaría en-US. */
+  readonly cop = formatearCOP;
   private readonly configService = inject(ConfiguracionAdminService);
   private readonly auth = inject(AuthService);
   // La app no usa zone.js: tras cada respuesta HTTP hay que avisar a Angular.
