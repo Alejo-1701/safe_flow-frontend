@@ -12,11 +12,13 @@
         <p>Monitoreo y administración de accesos y convivencia residencial</p>
       </div>
 
-      <button type="button" class="btn-primary-action" (click)="exportarExcel()">
+      <button type="button" class="btn-primary-action" (click)="exportarExcel()" [disabled]="cargando || filteredIncidencias.length === 0">
         <span class="material-symbols-outlined">download</span>
         Exportar Reportes
       </button>
     </header>
+
+    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando incidencias..." (reintentar)="cargarReportes()"></app-estado-carga>
 
     <!-- Tarjetas de Métricas Superiores -->
     <section class="stats-grid-reportes">
@@ -24,32 +26,32 @@
         <div class="stat-info">
           <span class="label">TOTAL REPORTES</span>
           <span class="value">{{ totalReportesCount }}</span>
-          <span class="trend positive">+12% vs. mes anterior</span>
+          <span class="trend positive">{{ totalTrend }}</span>
         </div>
         <div class="icon-box blue">
           <span class="material-symbols-outlined">description</span>
         </div>
       </div>
 
-      <div class="stat-card-box alert">
+      <div class="stat-card-box">
         <div class="stat-info">
-          <span class="label">PENDIENTES</span>
-          <span class="value text-warning">{{ pendientesCount }}</span>
-          <span class="trend warning">Atención inmediata</span>
+          <span class="label">ESTE MES</span>
+          <span class="value text-warning">{{ esteMesCount }}</span>
+          <span class="trend warning">Reportados desde el día 1</span>
         </div>
         <div class="icon-box orange">
-          <span class="material-symbols-outlined">warning</span>
+          <span class="material-symbols-outlined">calendar_month</span>
         </div>
       </div>
 
       <div class="stat-card-box">
         <div class="stat-info">
-          <span class="label">RESUELTOS</span>
-          <span class="value text-success">{{ resueltosCount }}</span>
-          <span class="trend positive">94.2% efectividad</span>
+          <span class="label">ÚLTIMOS 7 DÍAS</span>
+          <span class="value text-success">{{ ultimaSemanaCount }}</span>
+          <span class="trend positive">Incluye el día de hoy</span>
         </div>
         <div class="icon-box green">
-          <span class="material-symbols-outlined">check_circle</span>
+          <span class="material-symbols-outlined">date_range</span>
         </div>
       </div>
     </section>
@@ -57,30 +59,27 @@
     <!-- Barra de Filtros -->
     <section class="filter-card">
       <div class="filter-controls-flex">
-        <div class="select-wrapper">
-          <select [(ngModel)]="filtroPrioridad">
-            <option value="TODAS">Todas las Prioridades</option>
-            <option value="BAJA">Baja</option>
-            <option value="MEDIA">Media</option>
-            <option value="ALTA">Alta</option>
-            <option value="CRÍTICA">Crítica</option>
-          </select>
-          <span class="material-symbols-outlined chevron">expand_more</span>
+        <div class="search-input-box">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <input
+            type="text"
+            placeholder="Buscar por ID, remitente, unidad o asunto..."
+            aria-label="Buscar incidencias"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onFilterChange()" />
         </div>
 
         <div class="select-wrapper">
-          <select [(ngModel)]="filtroCategoria">
-            <option value="TODAS">Todas las Categorías</option>
-            <option value="Parqueadero">Parqueadero</option>
-            <option value="Convivencia">Convivencia</option>
-            <option value="Seguridad">Seguridad</option>
+          <select [(ngModel)]="filtroPeriodo" (ngModelChange)="onFilterChange()" aria-label="Periodo">
+            <option value="TODOS">Todo el historial</option>
+            <option value="SEMANA">Últimos 7 días</option>
+            <option value="MES">Este mes</option>
           </select>
           <span class="material-symbols-outlined chevron">expand_more</span>
         </div>
 
         <div class="filter-actions">
           <button type="button" class="btn-clear" (click)="limpiarFiltros()">Limpiar</button>
-          <button type="button" class="btn-apply" (click)="aplicarFiltros()">Aplicar</button>
         </div>
       </div>
     </section>
@@ -95,8 +94,6 @@
               <th>FECHA</th>
               <th>REMITENTE</th>
               <th>ASUNTO</th>
-              <th>PRIORIDAD</th>
-              <th>ESTADO</th>
               <th>ACCIÓN</th>
             </tr>
           </thead>
@@ -111,18 +108,8 @@
                 </div>
               </td>
               <td class="asunto-cell">{{ item.asunto }}</td>
-              <td>
-                <span class="priority-badge" [ngClass]="item.prioridad.toLowerCase()">
-                  {{ item.prioridad }}
-                </span>
-              </td>
-              <td>
-                <span class="status-badge" [ngClass]="item.estado === 'Resuelto' ? 'resuelto' : 'en-proceso'">
-                  {{ item.estado }}
-                </span>
-              </td>
               <td class="action-cell">
-                <button type="button" class="btn-gestion" (click)="toggleActionMenu(item.id, $event)">
+                <button type="button" class="btn-gestion" [attr.aria-expanded]="isActionMenuOpenId === item.id" (click)="toggleActionMenu(item.id, $event)">
                   Gestionar
                   <span class="material-symbols-outlined">expand_more</span>
                 </button>
@@ -130,24 +117,21 @@
                 <!-- Menú Desplegable de Opciones de Gestión -->
                 <div class="dropdown-menu" *ngIf="isActionMenuOpenId === item.id" (click)="$event.stopPropagation()">
                   <button type="button" (click)="openGestionModal(item)">
-                    <span class="material-symbols-outlined">visibility</span> Ver & Gestionar
+                    <span class="material-symbols-outlined">visibility</span> Ver detalle
                   </button>
                   <button type="button" (click)="openCitacionModal(item)">
                     <span class="material-symbols-outlined">mail</span> Citación a Administración
                   </button>
                   <button type="button" (click)="contactarPorTelefono(item)">
-                    <span class="material-symbols-outlined">call</span> Contactar Residente
-                  </button>
-                  <button type="button" class="success-action" (click)="openGestionModal(item)">
-                    <span class="material-symbols-outlined">edit_note</span> Agregar Bitácora
+                    <span class="material-symbols-outlined">call</span> Contactar Remitente
                   </button>
                 </div>
               </td>
             </tr>
 
-            <tr *ngIf="paginatedIncidencias.length === 0">
-              <td colspan="7" class="text-center-empty">
-                No se encontraron incidencias con los filtros seleccionados.
+            <tr *ngIf="!cargando && paginatedIncidencias.length === 0">
+              <td colspan="5" class="text-center-empty">
+                {{ incidencias.length === 0 ? 'Aún no hay incidencias registradas.' : 'No se encontraron incidencias con los filtros seleccionados.' }}
               </td>
             </tr>
           </tbody>
@@ -158,9 +142,9 @@
       <footer class="table-footer">
         <span class="records-text">Mostrando página {{ currentPage }} de {{ totalPages }} ({{ filteredIncidencias.length }} incidentes totales)</span>
         <div class="pagination-controls">
-          <button type="button" class="btn-page" [disabled]="currentPage === 1" (click)="prevPage()">&lt;</button>
-          <button type="button" class="btn-page active">{{ currentPage }}</button>
-          <button type="button" class="btn-page" [disabled]="currentPage === totalPages" (click)="nextPage()">&gt;</button>
+          <button type="button" class="btn-page" aria-label="Página anterior" [disabled]="currentPage === 1" (click)="prevPage()">&lt;</button>
+          <button type="button" class="btn-page active" aria-current="page">{{ currentPage }}</button>
+          <button type="button" class="btn-page" aria-label="Página siguiente" [disabled]="currentPage === totalPages" (click)="nextPage()">&gt;</button>
         </div>
       </footer>
     </section>
@@ -169,13 +153,13 @@
 </div>
 
 <!-- ========================================================= -->
-<!-- 1. Modal de Gestión Integral y Bitácora                   -->
+<!-- 1. Modal de Detalle de la Incidencia                      -->
 <!-- ========================================================= -->
 <div class="modal-backdrop" *ngIf="isGestionModalOpen && selectedIncidencia" (click)="closeGestionModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+  <div class="modal-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
-      <h2>Gestión de Incidencia - {{ selectedIncidencia.id }}</h2>
-      <button type="button" class="btn-close" (click)="closeGestionModal()">
+      <h2>Incidencia {{ selectedIncidencia.id }}</h2>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeGestionModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </header>
@@ -183,83 +167,68 @@
     <div class="modal-body">
       <div class="info-banner">
         <p><strong>Remitente:</strong> {{ selectedIncidencia.remitente }} ({{ selectedIncidencia.torreApto }})</p>
+        <p><strong>Documento:</strong> {{ selectedIncidencia.docRemitente }}</p>
+        <p><strong>Teléfono:</strong> {{ selectedIncidencia.telefono || 'No registrado' }}</p>
         <p><strong>Fecha:</strong> {{ selectedIncidencia.fecha }}</p>
-        <p><strong>Asunto:</strong> {{ selectedIncidencia.asunto }}</p>
-      </div>
-
-      <!-- Cambiar Estado Directo -->
-      <div class="form-group">
-        <label>CAMBIAR ESTADO OPERATIVO</label>
-        <div class="state-buttons">
-          <button type="button" class="btn-state" [class.active]="selectedIncidencia.estado === 'Pendiente'" (click)="cambiarEstado('Pendiente')">Pendiente</button>
-          <button type="button" class="btn-state" [class.active]="selectedIncidencia.estado === 'En Proceso'" (click)="cambiarEstado('En Proceso')">En Proceso</button>
-          <button type="button" class="btn-state" [class.active]="selectedIncidencia.estado === 'Resuelto'" (click)="cambiarEstado('Resuelto')">Resuelto</button>
-        </div>
-      </div>
-
-      <!-- Bitácora y Observaciones -->
-      <div class="section-block">
-        <h3>Bitácora de Observaciones y Seguimiento</h3>
-        <div class="observations-list">
-          <div class="obs-item" *ngFor="let obs of selectedIncidencia.observaciones; let i = index">
-            <span>{{ obs }}</span>
-            <button type="button" class="btn-del-obs" title="Eliminar observación" (click)="eliminarObservacion(i)">
-              <span class="material-symbols-outlined">delete</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="add-obs-box">
-          <input type="text" placeholder="Agregar nueva nota u observación..." [(ngModel)]="nuevaObservacionText" />
-          <button type="button" class="btn-add" (click)="agregarObservacion()">Añadir</button>
-        </div>
+        <p><strong>Descripción:</strong> {{ selectedIncidencia.asunto }}</p>
       </div>
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn-submit" (click)="closeGestionModal()">Guardar y Cerrar</button>
+      <button type="button" class="btn-cancel" (click)="closeGestionModal()">Cerrar</button>
+      <button type="button" class="btn-submit" (click)="openCitacionModal(selectedIncidencia)">Enviar Citación</button>
     </footer>
   </div>
 </div>
 
 <!-- ========================================================= -->
-<!-- 2. Modal de Citación a Administración por Correo          -->
+<!-- 2. Modal de Citación a Administración                     -->
 <!-- ========================================================= -->
 <div class="modal-backdrop" *ngIf="isCitacionModalOpen && selectedIncidencia" (click)="closeCitacionModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+  <div class="modal-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <h2>Enviar Citación Formal - {{ selectedIncidencia.remitente }}</h2>
-      <button type="button" class="btn-close" (click)="closeCitacionModal()">
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeCitacionModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </header>
 
     <div class="modal-body">
       <div class="form-group">
-        <label>ASUNTO DEL CORREO</label>
-        <input type="text" [(ngModel)]="citacionForm.asunto" />
+        <label for="cit-asunto">ASUNTO *</label>
+        <input id="cit-asunto" type="text" maxlength="120" [(ngModel)]="citacionForm.asunto" />
       </div>
 
       <div class="form-grid-modal">
         <div class="form-group">
-          <label>FECHA DE CITACIÓN *</label>
-          <input type="date" [(ngModel)]="citacionForm.fechaCita" />
+          <label for="cit-fecha">FECHA DE CITACIÓN *</label>
+          <input id="cit-fecha" type="date" [(ngModel)]="citacionForm.fechaCita" />
         </div>
         <div class="form-group">
-          <label>HORA DE CITACIÓN *</label>
-          <input type="time" [(ngModel)]="citacionForm.horaCita" />
+          <label for="cit-hora">HORA DE CITACIÓN *</label>
+          <input id="cit-hora" type="time" [(ngModel)]="citacionForm.horaCita" />
         </div>
       </div>
 
       <div class="form-group">
-        <label>MENSAJE / MOTIVO DE LA CITACIÓN</label>
-        <textarea rows="4" [(ngModel)]="citacionForm.mensaje"></textarea>
+        <label for="cit-mensaje">MENSAJE / MOTIVO DE LA CITACIÓN *</label>
+        <textarea id="cit-mensaje" rows="4" [(ngModel)]="citacionForm.mensaje"></textarea>
       </div>
+
+      <p class="form-hint">La citación se registra como notificación y el remitente la verá en su portal de SafeFlow.</p>
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn-cancel" (click)="closeCitacionModal()">Cancelar</button>
-      <button type="button" class="btn-submit" (click)="enviarCitacionCorreo()">Enviar Correo de Citación</button>
+      <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeCitacionModal()">Cancelar</button>
+      <button type="button" class="btn-submit" [disabled]="guardando" (click)="enviarCitacion()">
+        {{ guardando ? 'Enviando...' : 'Enviar Citación' }}
+      </button>
     </footer>
   </div>
 </div>
+
+@if (feedback(); as fb) {
+  <app-modal [title]="fb.title" [type]="fb.type" buttonText="Aceptar" (close)="closeFeedback()">
+    <p>{{ fb.message }}</p>
+  </app-modal>
+}

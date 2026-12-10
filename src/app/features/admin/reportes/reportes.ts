@@ -1,141 +1,190 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
+import { Modal } from '@shared/components/modal/modal';
+import { EstadoCargaComponent } from '@shared/components/estado-carga/estado-carga';
+import {
+  descargarCsv,
+  etiquetaApartamento,
+  fechaHoyIso,
+  mensajeDeError,
+  nombreCompleto,
+  sumarDiasIso,
+} from '../../../core/services/admin-api-service';
+import { ReportesAdminService, ReportesDatos } from '../../../core/services/reportes-admin-service';
 
+type Periodo = 'TODOS' | 'SEMANA' | 'MES';
+
+/**
+ * Incidente tal como lo registra el backend (`novedades/incidentes`): solo
+ * tiene remitente, descripción y fecha. Prioridad, categoría, estado y
+ * bitácora no existen en la base, por eso no se muestran.
+ */
 export interface IncidenciaItem {
   id: string;
+  rawId: number;
   fecha: string;
   remitente: string;
+  docRemitente: string;
   torreApto: string;
   asunto: string;
-  prioridad: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRÍTICA';
-  estado: 'Pendiente' | 'En Proceso' | 'Resuelto';
-  observaciones: string[];
+  telefono: string;
+}
+
+interface CitacionForm {
+  asunto: string;
+  fechaCita: string;
+  horaCita: string;
+  mensaje: string;
+}
+
+interface Feedback {
+  title: string;
+  message: string;
+  type: 'success' | 'error';
 }
 
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    SidebarComponent
-  ],
+  imports: [CommonModule, FormsModule, SidebarComponent, Modal, EstadoCargaComponent],
   templateUrl: './reportes.html',
-  styleUrls: ['./reportes.scss']
+  styleUrls: ['./reportes.scss'],
 })
 export class ReportesComponent implements OnInit {
-  // Filtros de búsqueda
-  filtroPrioridad: string = 'TODAS';
-  filtroCategoria: string = 'TODAS';
+  private readonly reportesService = inject(ReportesAdminService);
+  // La app no usa zone.js: tras cada respuesta HTTP hay que avisar a Angular.
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  // Paginación real
-  currentPage: number = 1;
-  pageSize: number = 4; // Número de registros por página
+  cargando = true;
+  error: string | null = null;
+  guardando = false;
+  feedback = signal<Feedback | null>(null);
 
-  // Control de Modales y Menús desplegables
-  isGestionModalOpen: boolean = false;
-  isCitacionModalOpen: boolean = false;
+  incidencias: IncidenciaItem[] = [];
+  totalReportesCount = 0;
+  totalTrend = '';
+  esteMesCount = 0;
+  ultimaSemanaCount = 0;
+
+  searchTerm = '';
+  filtroPeriodo: Periodo = 'TODOS';
+  currentPage = 1;
+  readonly pageSize = 8;
+
   isActionMenuOpenId: string | null = null;
-
+  isGestionModalOpen = false;
+  isCitacionModalOpen = false;
   selectedIncidencia: IncidenciaItem | null = null;
-  nuevaObservacionText: string = '';
+  citacionForm: CitacionForm = this.citacionVacia();
 
-  // Formulario para citación por correo
-  citacionForm = {
-    asunto: '',
-    fechaCita: '',
-    horaCita: '',
-    mensaje: ''
-  };
-
-  // Base de datos maestra con múltiples registros reales
-  masterIncidencias: IncidenciaItem[] = [
-    {
-      id: '#INC-4921',
-      fecha: '24 Oct, 08:30 AM',
-      remitente: 'RICARDO GÓMEZ',
-      torreApto: 'Torre B - Apto 402',
-      asunto: 'Vehículo extraño en celda asignada privativamente sin autorización.',
-      prioridad: 'ALTA',
-      estado: 'Pendiente',
-      observaciones: ['Reportado por el residente titular.', 'Pendiente revisión de bitácora de portería.']
-    },
-    {
-      id: '#INC-4920',
-      fecha: '23 Oct, 14:15 PM',
-      remitente: 'MARTA LUCÍA',
-      torreApto: 'Torre A - Apto 101',
-      asunto: 'Obstrucción de salida por mudanza no programada en zona común.',
-      prioridad: 'MEDIA',
-      estado: 'En Proceso',
-      observaciones: ['Guarda de turno se comunicó con la empresa de mudanzas.']
-    },
-    {
-      id: '#INC-4918',
-      fecha: '23 Oct, 09:45 AM',
-      remitente: 'PLACA XYZ-789',
-      torreApto: 'Visitante V-33',
-      asunto: 'Derrame de aceite en zona común nivel -1 de parqueaderos.',
-      prioridad: 'BAJA',
-      estado: 'Resuelto',
-      observaciones: ['Personal de aseo aplicó material absorbente y arena.', 'Zona limpia y habilitada.']
-    },
-    {
-      id: '#INC-4915',
-      fecha: '22 Oct, 18:20 PM',
-      remitente: 'CAMILO ANDRÉS',
-      torreApto: 'Torre 3 - 201',
-      asunto: 'Control remoto de talanquera vehicular averiado.',
-      prioridad: 'MEDIA',
-      estado: 'Resuelto',
-      observaciones: ['Se reemplazó la batería del dispositivo.', 'Probado exitosamente.']
-    },
-    {
-      id: '#INC-4912',
-      fecha: '21 Oct, 07:10 AM',
-      remitente: 'SANDRA MILENA',
-      torreApto: 'Torre 5 - 1102',
-      asunto: 'Invasión de carril peatonal por motocicleta de delivery.',
-      prioridad: 'ALTA',
-      estado: 'Pendiente',
-      observaciones: ['Se solicitó registro de cámaras de seguridad a administración.']
-    }
-  ];
-
-  ngOnInit(): void {}
-
-  // --- Métricas Calculadas del Dashboard Superior ---
-  get totalReportesCount(): number {
-    return this.masterIncidencias.length;
+  ngOnInit(): void {
+    this.cargarReportes();
   }
 
-  get pendientesCount(): number {
-    return this.masterIncidencias.filter(i => i.estado === 'Pendiente' || i.estado === 'En Proceso').length;
-  }
+  cargarReportes(): void {
+    this.cargando = true;
+    this.error = null;
 
-  get resueltosCount(): number {
-    return this.masterIncidencias.filter(i => i.estado === 'Resuelto').length;
-  }
-
-  // --- Filtrado Dinámico ---
-  get filteredIncidencias(): IncidenciaItem[] {
-    return this.masterIncidencias.filter(item => {
-      const matchPrioridad = this.filtroPrioridad === 'TODAS' || item.prioridad === this.filtroPrioridad;
-      return matchPrioridad;
+    this.reportesService.cargarReportes().subscribe({
+      next: (datos) => {
+        this.procesarDatos(datos);
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.error = mensajeDeError(err, 'No se pudieron cargar los reportes');
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
     });
   }
 
-  // --- Paginación Real ---
+  private procesarDatos(datos: ReportesDatos): void {
+    const personas = new Map(datos.personas.map((p) => [p.num_documento, p]));
+    const apartamentos = new Map(datos.apartamentos.map((a) => [a.id_apartamento, a]));
+    const aptoPorDoc = new Map<string, number>();
+    for (const apto of datos.apartamentos) aptoPorDoc.set(apto.doc_propietario, apto.id_apartamento);
+    for (const res of datos.residentes) aptoPorDoc.set(res.numero_documento, res.id_apartamento);
+
+    const telefonos = new Map<string, string>();
+    for (const t of datos.telefonos) if (!telefonos.has(t.doc_persona)) telefonos.set(t.doc_persona, t.telefono);
+
+    this.incidencias = datos.incidentes
+      .map((inc) => {
+        const apto = apartamentos.get(aptoPorDoc.get(inc.doc_persona) ?? -1);
+        return {
+          id: `INC-${String(inc.id_incidente).padStart(3, '0')}`,
+          rawId: inc.id_incidente,
+          fecha: inc.fecha_incidente,
+          remitente: nombreCompleto(personas.get(inc.doc_persona)) || `Documento ${inc.doc_persona}`,
+          docRemitente: inc.doc_persona,
+          torreApto: apto ? etiquetaApartamento(apto) : 'Personal / Zonas comunes',
+          asunto: inc.descripcion,
+          telefono: telefonos.get(inc.doc_persona) ?? '',
+        };
+      })
+      .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.rawId - a.rawId);
+
+    const hoy = fechaHoyIso();
+    const inicioMes = `${hoy.substring(0, 7)}-01`;
+    const inicioMesAnterior = sumarDiasIso(inicioMes, -1).substring(0, 7);
+
+    this.totalReportesCount = this.incidencias.length;
+    this.esteMesCount = this.incidencias.filter((i) => i.fecha >= inicioMes).length;
+    this.ultimaSemanaCount = this.incidencias.filter((i) => i.fecha >= sumarDiasIso(hoy, -6)).length;
+
+    const mesAnterior = this.incidencias.filter((i) => i.fecha.startsWith(inicioMesAnterior)).length;
+    this.totalTrend = `${mesAnterior} el mes anterior`;
+
+    if (this.currentPage > this.totalPages) this.currentPage = 1;
+  }
+
+  // ==========================================================================
+  // Filtros y paginación
+  // ==========================================================================
+
+  get filteredIncidencias(): IncidenciaItem[] {
+    const hoy = fechaHoyIso();
+    const desde =
+      this.filtroPeriodo === 'SEMANA'
+        ? sumarDiasIso(hoy, -6)
+        : this.filtroPeriodo === 'MES'
+          ? `${hoy.substring(0, 7)}-01`
+          : '';
+    const q = this.searchTerm.toLowerCase().trim();
+
+    return this.incidencias.filter((i) => {
+      const enPeriodo = !desde || i.fecha >= desde;
+      const coincide =
+        !q ||
+        i.id.toLowerCase().includes(q) ||
+        i.remitente.toLowerCase().includes(q) ||
+        i.torreApto.toLowerCase().includes(q) ||
+        i.asunto.toLowerCase().includes(q);
+      return enPeriodo && coincide;
+    });
+  }
+
   get totalPages(): number {
     return Math.ceil(this.filteredIncidencias.length / this.pageSize) || 1;
   }
 
   get paginatedIncidencias(): IncidenciaItem[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-    return this.filteredIncidencias.slice(start, start + this.pageSize);
+    const inicio = (this.currentPage - 1) * this.pageSize;
+    return this.filteredIncidencias.slice(inicio, inicio + this.pageSize);
+  }
+
+  onFilterChange(): void {
+    this.currentPage = 1;
+  }
+
+  limpiarFiltros(): void {
+    this.searchTerm = '';
+    this.filtroPeriodo = 'TODOS';
+    this.currentPage = 1;
   }
 
   prevPage(): void {
@@ -146,17 +195,18 @@ export class ReportesComponent implements OnInit {
     if (this.currentPage < this.totalPages) this.currentPage++;
   }
 
-  aplicarFiltros(): void {
-    this.currentPage = 1; // Reiniciamos a la página 1 al filtrar
+  exportarExcel(): void {
+    descargarCsv(
+      'reportes_incidencias',
+      ['ID', 'Fecha', 'Remitente', 'Documento', 'Unidad', 'Descripción', 'Teléfono'],
+      this.filteredIncidencias.map((i) => [i.id, i.fecha, i.remitente, i.docRemitente, i.torreApto, i.asunto, i.telefono]),
+    );
   }
 
-  limpiarFiltros(): void {
-    this.filtroPrioridad = 'TODAS';
-    this.filtroCategoria = 'TODAS';
-    this.currentPage = 1;
-  }
+  // ==========================================================================
+  // Menú de acciones
+  // ==========================================================================
 
-  // --- Menú de Acciones (Gestionar) ---
   toggleActionMenu(id: string, event: Event): void {
     event.stopPropagation();
     this.isActionMenuOpenId = this.isActionMenuOpenId === id ? null : id;
@@ -166,12 +216,10 @@ export class ReportesComponent implements OnInit {
     this.isActionMenuOpenId = null;
   }
 
-  // --- Modal de Gestión Integral ---
-  openGestionModal(incidencia: IncidenciaItem): void {
-    this.selectedIncidencia = incidencia;
-    this.nuevaObservacionText = '';
-    this.isGestionModalOpen = true;
+  openGestionModal(item: IncidenciaItem): void {
     this.closeActionMenu();
+    this.selectedIncidencia = item;
+    this.isGestionModalOpen = true;
   }
 
   closeGestionModal(): void {
@@ -179,82 +227,85 @@ export class ReportesComponent implements OnInit {
     this.selectedIncidencia = null;
   }
 
-  agregarObservacion(): void {
-    if (!this.nuevaObservacionText.trim() || !this.selectedIncidencia) return;
-    this.selectedIncidencia.observaciones.push(this.nuevaObservacionText.trim());
-    this.nuevaObservacionText = '';
-    alert('Observación agregada exitosamente a la bitácora.');
-  }
-
-  eliminarObservacion(index: number): void {
-    if (this.selectedIncidencia && confirm('¿Desea eliminar esta observación del registro?')) {
-      this.selectedIncidencia.observaciones.splice(index, 1);
+  /** Abre el marcador del dispositivo con el teléfono del remitente. */
+  contactarPorTelefono(item: IncidenciaItem): void {
+    this.closeActionMenu();
+    if (!item.telefono) {
+      this.mostrarFeedback('Sin teléfono', `${item.remitente} no tiene un teléfono registrado.`, 'error');
+      return;
     }
+    window.location.href = `tel:${item.telefono}`;
   }
 
-  cambiarEstado(nuevoEstado: 'Pendiente' | 'En Proceso' | 'Resuelto'): void {
-    if (this.selectedIncidencia) {
-      this.selectedIncidencia.estado = nuevoEstado;
-      alert(`Estado de la incidencia actualizado a: ${nuevoEstado}`);
-      this.closeActionMenu();
-    }
-  }
+  // ==========================================================================
+  // Citación
+  // ==========================================================================
 
-  // --- Citación a Administración por Correo ---
-  openCitacionModal(incidencia: IncidenciaItem): void {
-    this.selectedIncidencia = incidencia;
+  openCitacionModal(item: IncidenciaItem): void {
+    this.closeActionMenu();
+    this.isGestionModalOpen = false;
+    this.selectedIncidencia = item;
     this.citacionForm = {
-      asunto: `Citación Formal por Incidencia ${incidencia.id} - Safe Flow`,
-      fechaCita: '',
-      horaCita: '',
-      mensaje: `Estimado/a ${incidencia.remitente} (${incidencia.torreApto}), se le convoca a la administración para dar solución al reporte presentado.`
+      asunto: `Citación por reporte ${item.id}`,
+      fechaCita: sumarDiasIso(fechaHoyIso(), 1),
+      horaCita: '10:00',
+      mensaje: `Se le cita a la oficina de administración para tratar el reporte ${item.id}: "${item.asunto}".`,
     };
     this.isCitacionModalOpen = true;
-    this.closeActionMenu();
   }
 
   closeCitacionModal(): void {
+    if (this.guardando) return;
     this.isCitacionModalOpen = false;
+    this.selectedIncidencia = null;
   }
 
-  enviarCitacionCorreo(): void {
-    if (!this.citacionForm.fechaCita || !this.citacionForm.horaCita) {
-      alert('Por favor complete la fecha y hora de la citación.');
+  /** Registra la citación como notificación para el remitente en SafeFlow. */
+  enviarCitacion(): void {
+    const item = this.selectedIncidencia;
+    const form = this.citacionForm;
+    if (!item) return;
+
+    if (!form.asunto.trim() || !form.fechaCita || !form.horaCita || !form.mensaje.trim()) {
+      this.mostrarFeedback('Revise el formulario', 'Complete asunto, fecha, hora y mensaje.', 'error');
+      return;
+    }
+    if (form.fechaCita < fechaHoyIso()) {
+      this.mostrarFeedback('Revise el formulario', 'La fecha de la citación no puede estar en el pasado.', 'error');
       return;
     }
 
-    alert(`¡Citación enviada por correo a ${this.selectedIncidencia?.remitente} exitosamente!`);
-    if (this.selectedIncidencia) {
-      this.selectedIncidencia.observaciones.push(`Citación por correo programada para el ${this.citacionForm.fechaCita} a las ${this.citacionForm.horaCita}.`);
-    }
-    this.closeCitacionModal();
+    this.guardando = true;
+    this.reportesService
+      .enviarCitacion({
+        tipo: 'Citación',
+        numero_documento: item.docRemitente,
+        mensaje: `${form.asunto.trim()} — ${form.fechaCita} a las ${form.horaCita}. ${form.mensaje.trim()}`,
+      })
+      .subscribe({
+        next: () => {
+          this.guardando = false;
+          this.isCitacionModalOpen = false;
+          this.selectedIncidencia = null;
+          this.mostrarFeedback('Citación enviada', `${item.remitente} la verá en sus notificaciones de SafeFlow.`, 'success');
+        },
+        error: (err: unknown) => {
+          this.guardando = false;
+          this.mostrarFeedback('No se envió la citación', mensajeDeError(err, 'Error al enviar'), 'error');
+        },
+      });
   }
 
-  // --- Contactar Residente ---
-  contactarPorTelefono(incidencia: IncidenciaItem): void {
-    alert(`Iniciando comunicación telefónica con ${incidencia.remitente} (${incidencia.torreApto})...`);
-    this.closeActionMenu();
+  closeFeedback(): void {
+    this.feedback.set(null);
   }
 
-  // --- Exportar Reportes a Archivo CSV ---
-  exportarExcel(): void {
-    if (this.masterIncidencias.length === 0) {
-      alert('No hay registros para exportar.');
-      return;
-    }
+  private mostrarFeedback(title: string, message: string, type: Feedback['type']): void {
+    this.feedback.set({ title, message, type });
+    this.cdr.markForCheck();
+  }
 
-    let csvContent = '\uFEFFID REPORTE,FECHA,REMITENTE,TORRE/APTO,ASUNTO,PRIORIDAD,ESTADO\n';
-    this.masterIncidencias.forEach(item => {
-      csvContent += `"${item.id}","${item.fecha}","${item.remitente}","${item.torreApto}","${item.asunto}","${item.prioridad}","${item.estado}"\n`;
-    });
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'Reportes_Incidencias_SafeFlow.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  private citacionVacia(): CitacionForm {
+    return { asunto: '', fechaCita: '', horaCita: '', mensaje: '' };
   }
 }

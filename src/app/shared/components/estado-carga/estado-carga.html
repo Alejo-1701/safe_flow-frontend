@@ -1,0 +1,12 @@
+@if (error) {
+  <div class="estado estado-error" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+    <p>{{ error }}</p>
+    <button type="button" (click)="reintentar.emit()">Reintentar</button>
+  </div>
+} @else if (cargando) {
+  <div class="estado estado-cargando" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <p>{{ textoCarga }}</p>
+  </div>
+}
