@@ -1,15 +1,27 @@
 <div class="modal-overlay" (click)="onClose()">
-    <div class="modal-content" [ngClass]="type" (click)="$event.stopPropagation()">
-        <div *ngIf="type === 'success'" class="icon-success">
-            <i class="fa-solid fa-circle-check"></i>
-        </div>
-        <div *ngIf="type === 'error'" class="icon-error">
-            <i class="fa-solid fa-circle-xmark"></i>
-        </div>
-        <h2>{{ title }}</h2>
-        <div class="modal-body">
-            <ng-content></ng-content>
-        </div>
-        <button *ngIf="buttonText" [ngClass]="type" (click)="onClose()">{{ buttonText }}</button>
+  <div
+    class="modal-content"
+    [ngClass]="type"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="tituloId"
+    [attr.aria-describedby]="mensajeId"
+    (click)="$event.stopPropagation()">
+    <div class="icon-container" [ngClass]="type" aria-hidden="true">
+      <span class="material-symbols-outlined">{{ type === 'success' ? 'check_circle' : 'error' }}</span>
     </div>
+
+    <h2 [id]="tituloId">{{ title }}</h2>
+
+    <div class="modal-body" [id]="mensajeId">
+      @if (message) {
+        <p>{{ message }}</p>
+      }
+      <ng-content></ng-content>
+    </div>
+
+    @if (buttonText) {
+      <button type="button" class="modal-action" (click)="onClose()">{{ buttonText }}</button>
+    }
+  </div>
 </div>

@@ -2,15 +2,15 @@
   display: block;
   width: 100%;
   min-height: 100vh;
-  background-color: var(--bg-main, #121826);
-  color: var(--text-primary, #e2e8f0);
+  background-color: var(--bg-main);
+  color: var(--text-primary);
   box-sizing: border-box;
 }
 .app-layout {
   display: flex;
   height: 100vh;
   width: 100%;
-  background-color: var(--bg-main, #121826);
+  background-color: var(--bg-main);
   overflow: hidden;
 
   @media (max-width: 1024px) {
@@ -70,26 +70,25 @@ app-sidebar {
 
   p {
     margin: 0.2rem 0 0;
-    font-size: 0.85rem;
-    color: #8b9bb4;
+    font-size: 0.9rem;
+    color: var(--text-muted);
   }
 
   .btn-primary-action {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background-color: var(--color-accent, #38bdf8);
-    color: #0f172a;
+    background-color: var(--color-accent);
+    color: var(--on-accent);
     border: none;
     border-radius: 8px;
     padding: 0.55rem 1rem;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
 
     &:hover {
-      background-color: #0284c7;
-      color: #fff;
+      background-color: var(--color-accent-strong);
     }
   }
 }
@@ -107,7 +106,7 @@ app-sidebar {
   }
 }
 
-.icon-blue { color: var(--color-accent, #38bdf8); }
+.icon-blue { color: var(--color-accent); }
 .icon-payments::before { content: 'payments'; }
 .icon-trending::before { content: 'trending_up'; }
 .icon-receipt::before { content: 'receipt_long'; }
@@ -115,8 +114,8 @@ app-sidebar {
 
 /* Tarjeta de Filtros */
 .filter-card {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -129,7 +128,7 @@ app-sidebar {
     gap: 0.5rem;
 
     .filter-icon {
-      color: #38bdf8;
+      color: var(--color-accent);
       font-size: 1.25rem;
     }
 
@@ -160,9 +159,9 @@ app-sidebar {
       }
 
       label {
-        font-size: 0.7rem;
+        font-size: 0.8rem;
         font-weight: 700;
-        color: #64748b;
+        color: var(--text-subtle);
         letter-spacing: 0.05em;
       }
 
@@ -173,12 +172,12 @@ app-sidebar {
 
         select {
           appearance: none;
-          background-color: #0f172a;
-          border: 1px solid #334155;
-          color: #e2e8f0;
+          background-color: var(--bg-input);
+          border: 1px solid var(--border-color);
+          color: var(--text-primary);
           border-radius: 8px;
           padding: 0.55rem 2.5rem 0.55rem 0.85rem;
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           outline: none;
           cursor: pointer;
           width: 100%;
@@ -187,7 +186,7 @@ app-sidebar {
         .chevron {
           position: absolute;
           right: 0.75rem;
-          color: #8b9bb4;
+          color: var(--text-muted);
           pointer-events: none;
         }
       }
@@ -196,13 +195,13 @@ app-sidebar {
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        background-color: #0f172a;
-        border: 1px solid #334155;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
         padding: 0.5rem 0.85rem;
 
         span {
-          color: #64748b;
+          color: var(--text-subtle);
           font-size: 1.2rem;
         }
 
@@ -210,12 +209,12 @@ app-sidebar {
           background: transparent;
           border: none;
           outline: none;
-          color: #e2e8f0;
-          font-size: 0.85rem;
+          color: var(--text-primary);
+          font-size: 0.9rem;
           width: 100%;
 
           &::placeholder {
-            color: #64748b;
+            color: var(--text-subtle);
           }
         }
       }
@@ -223,18 +222,18 @@ app-sidebar {
 
     .button-container {
       .btn-clear {
-        background-color: #0f172a;
-        border: 1px solid #334155;
-        color: #94a3b8;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
         border-radius: 8px;
         padding: 0.55rem 1rem;
-        font-size: 0.85rem;
+        font-size: 0.9rem;
         font-weight: 600;
         cursor: pointer;
 
         &:hover {
-          background-color: #334155;
-          color: #fff;
+          background-color: var(--border-color);
+          color: var(--text-strong);
         }
       }
     }
@@ -243,8 +242,8 @@ app-sidebar {
 
 /* Tabla de Recaudos */
 .table-card-recaudos {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1rem 1.25rem;
   display: flex;
@@ -258,65 +257,65 @@ app-sidebar {
   .recaudos-table {
     width: 100%;
     border-collapse: collapse;
-    color: #e2e8f0;
+    color: var(--text-primary);
     min-width: 750px;
 
     th {
       text-align: left;
       padding: 0.85rem 1rem;
-      color: #64748b;
-      font-size: 0.7rem;
+      color: var(--text-subtle);
+      font-size: 0.8rem;
       font-weight: 700;
       letter-spacing: 0.05em;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     td {
       padding: 0.85rem 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      font-size: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
       vertical-align: middle;
 
       &.text-secondary {
-        color: #94a3b8;
+        color: var(--text-muted);
       }
 
       &.font-bold {
         font-weight: 700;
-        color: #38bdf8;
+        color: var(--color-accent);
       }
 
       &.text-center-empty {
         text-align: center;
-        color: #64748b;
+        color: var(--text-subtle);
         padding: 2rem;
       }
     }
 
     .plate-pill {
-      background-color: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background-color: var(--color-accent-soft);
+      color: var(--color-accent);
+      border: 1px solid var(--color-accent-border);
       padding: 0.2rem 0.6rem;
       border-radius: 20px;
-      font-size: 0.75rem;
+      font-size: 0.8rem;
       font-weight: 700;
     }
 
     .badge-payment {
       padding: 0.2rem 0.6rem;
       border-radius: 6px;
-      font-size: 0.75rem;
+      font-size: 0.8rem;
       font-weight: 600;
 
       &.efectivo {
-        background-color: rgba(34, 197, 94, 0.15);
-        color: #22c55e;
+        background-color: var(--status-free-soft);
+        color: var(--status-free);
       }
 
       &.digital {
-        background-color: rgba(168, 85, 247, 0.15);
-        color: #c084fc;
+        background-color: var(--status-info-soft);
+        color: var(--status-info);
       }
     }
 
@@ -324,12 +323,12 @@ app-sidebar {
       display: inline-block;
       padding: 0.2rem 0.6rem;
       border-radius: 20px;
-      font-size: 0.75rem;
+      font-size: 0.8rem;
       font-weight: 700;
 
       &.liquidado {
-        background-color: rgba(34, 197, 94, 0.15);
-        color: #22c55e;
+        background-color: var(--status-free-soft);
+        color: var(--status-free);
       }
     }
   }
@@ -339,31 +338,31 @@ app-sidebar {
     justify-content: space-between;
     align-items: center;
     padding-top: 1rem;
-    color: #64748b;
-    font-size: 0.8rem;
+    color: var(--text-subtle);
+    font-size: 0.85rem;
 
     .pagination-controls {
       display: flex;
       gap: 0.3rem;
 
       .btn-page {
-        background-color: #0f172a;
-        border: 1px solid #334155;
-        color: #94a3b8;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
         padding: 0.25rem 0.6rem;
         border-radius: 4px;
         cursor: pointer;
 
         &.active {
-          background-color: #38bdf8;
-          color: #0f172a;
+          background-color: var(--color-accent);
+          color: var(--on-accent);
           font-weight: 700;
-          border-color: #38bdf8;
+          border-color: var(--color-accent);
         }
 
         &:hover:not(:disabled):not(.active) {
-          color: #e2e8f0;
-          border-color: #38bdf8;
+          color: var(--text-primary);
+          border-color: var(--color-accent);
         }
 
         &:disabled {
@@ -377,8 +376,8 @@ app-sidebar {
 
 /* Alerta de Arqueo */
 .arqueo-alert-card {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background-color: var(--bg-card);
+  border: 1px solid var(--status-warn-border);
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -388,7 +387,7 @@ app-sidebar {
   gap: 1rem;
 
   &.reconciled {
-    border-color: rgba(34, 197, 94, 0.3);
+    border-color: var(--status-free-border);
   }
 
   .arqueo-left {
@@ -400,15 +399,15 @@ app-sidebar {
       width: 44px;
       height: 44px;
       border-radius: 10px;
-      background-color: rgba(245, 158, 11, 0.15);
-      color: #f59e0b;
+      background-color: var(--status-warn-soft);
+      color: var(--status-full);
       display: flex;
       align-items: center;
       justify-content: center;
 
       &.success {
-        background-color: rgba(34, 197, 94, 0.15);
-        color: #22c55e;
+        background-color: var(--status-free-soft);
+        color: var(--status-free);
       }
 
       span {
@@ -421,12 +420,12 @@ app-sidebar {
         margin: 0;
         font-size: 1rem;
         font-weight: 700;
-        color: #e2e8f0;
+        color: var(--text-primary);
       }
       p {
         margin: 0.2rem 0 0;
-        font-size: 0.8rem;
-        color: #94a3b8;
+        font-size: 0.85rem;
+        color: var(--text-muted);
       }
     }
   }
@@ -442,31 +441,30 @@ app-sidebar {
       align-items: flex-end;
 
       .label {
-        font-size: 0.65rem;
+        font-size: 0.8rem;
         font-weight: 700;
-        color: #64748b;
+        color: var(--text-subtle);
         letter-spacing: 0.05em;
       }
       .value {
         font-size: 1.1rem;
         font-weight: 800;
-        color: #38bdf8;
+        color: var(--color-accent);
       }
     }
 
     .btn-arqueo {
-      background-color: #38bdf8;
-      color: #0f172a;
+      background-color: var(--color-accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 8px;
       padding: 0.6rem 1.25rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
 
       &:hover {
-        background-color: #0284c7;
-        color: #fff;
+        background-color: var(--color-accent-strong);
       }
     }
   }
@@ -479,8 +477,7 @@ app-sidebar {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
+  background-color: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -490,15 +487,15 @@ app-sidebar {
 }
 
 .modal-container {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   width: 100%;
   max-width: 580px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-overlay);
   overflow: hidden;
 
   .modal-header {
@@ -506,19 +503,19 @@ app-sidebar {
     justify-content: space-between;
     align-items: center;
     padding: 1.15rem 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-color);
 
     h2 {
       margin: 0;
       font-size: 1.1rem;
       font-weight: 700;
-      color: #e2e8f0;
+      color: var(--text-primary);
     }
 
     .btn-close {
       background: transparent;
       border: none;
-      color: #64748b;
+      color: var(--text-subtle);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -527,8 +524,8 @@ app-sidebar {
       border-radius: 6px;
 
       &:hover {
-        color: #e2e8f0;
-        background-color: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        background-color: var(--bg-hover);
       }
     }
   }
@@ -547,8 +544,8 @@ app-sidebar {
       gap: 0.75rem;
 
       .summary-item {
-        background-color: #0f172a;
-        border: 1px solid #334155;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
         padding: 0.75rem;
         display: flex;
@@ -556,21 +553,21 @@ app-sidebar {
         gap: 0.25rem;
 
         &.total {
-          border-color: rgba(56, 189, 248, 0.4);
-          background-color: rgba(56, 189, 248, 0.05);
+          border-color: var(--color-accent-border);
+          background-color: var(--color-accent-soft);
         }
 
         .label {
-          font-size: 0.65rem;
+          font-size: 0.8rem;
           font-weight: 700;
-          color: #64748b;
+          color: var(--text-subtle);
           letter-spacing: 0.05em;
         }
 
         .value {
           font-size: 0.95rem;
           font-weight: 800;
-          color: #e2e8f0;
+          color: var(--text-primary);
         }
       }
     }
@@ -584,12 +581,12 @@ app-sidebar {
         margin: 0;
         font-size: 0.95rem;
         font-weight: 700;
-        color: #38bdf8;
+        color: var(--color-accent);
       }
       .desc-modal {
         margin: 0;
-        font-size: 0.85rem;
-        color: #94a3b8;
+        font-size: 0.9rem;
+        color: var(--text-muted);
       }
     }
   }
@@ -599,8 +596,8 @@ app-sidebar {
     justify-content: space-between;
     align-items: center;
     padding: 0.85rem 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background-color: rgba(15, 23, 42, 0.5);
+    border-top: 1px solid var(--border-color);
+    background-color: var(--bg-input);
 
     .footer-right-actions {
       display: flex;
@@ -609,11 +606,11 @@ app-sidebar {
 
     .btn-cancel {
       background-color: transparent;
-      border: 1px solid #334155;
-      color: #e2e8f0;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       border-radius: 8px;
       padding: 0.5rem 1rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -621,24 +618,22 @@ app-sidebar {
       gap: 0.3rem;
 
       &:hover {
-        background-color: #334155;
+        background-color: var(--border-color);
       }
     }
 
     .btn-submit {
-      background-color: #38bdf8;
-      color: #0f172a;
+      background-color: var(--color-accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 8px;
       padding: 0.5rem 1.15rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
 
       &:hover {
-        background-color: #0284c7;
-        color: #ffffff;
+        background-color: var(--color-accent-strong);
       }
     }
   }

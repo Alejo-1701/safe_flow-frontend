@@ -10,11 +10,21 @@ export interface NavItem {
   label: string;
   route: string;
   icon: string;
+  /**
+   * Sección a la que pertenece ("General", "Operación"...). Es opcional: si
+   * ningún ítem la define, el menú se muestra plano como antes.
+   */
+  group?: string;
 }
 
 export interface UserProfile {
   name: string;
   role: string;
+}
+
+export interface NavSection {
+  title: string | null;
+  items: NavItem[];
 }
 
 @Component({
@@ -42,15 +52,38 @@ export class SidebarComponent {
   // Output legacy por si otros módulos usan onLogout
   @Output() onLogout = new EventEmitter<void>();
 
+  /** Menú del administrador, agrupado por la forma en que se opera un conjunto. */
   defaultNavItems: NavItem[] = [
-    { label: 'Dashboard', route: '/dashboard', icon: 'dashboard' },
-    { label: 'Residentes', route: '/residentes', icon: 'groups' },
-    { label: 'Mapa', route: '/mapa', icon: 'map' },
-    { label: 'Recaudos', route: '/recaudos', icon: 'payments' },
-    { label: 'Solicitudes', route: '/solicitudes', icon: 'assignment' },
-    { label: 'Reportes', route: '/reportes', icon: 'bar_chart' },
-    { label: 'Configuración', route: '/configuracion', icon: 'settings' }
+    { label: 'Dashboard', route: '/dashboard', icon: 'dashboard', group: 'General' },
+    { label: 'Residentes y unidades', route: '/residentes', icon: 'groups', group: 'Operación' },
+    { label: 'Mapa de parqueaderos', route: '/mapa', icon: 'map', group: 'Operación' },
+    { label: 'Recaudos y pagos', route: '/recaudos', icon: 'payments', group: 'Administración' },
+    { label: 'Solicitudes', route: '/solicitudes', icon: 'assignment', group: 'Administración' },
+    { label: 'Reportes operativos', route: '/reportes', icon: 'bar_chart', group: 'Administración' },
+    { label: 'Configuración', route: '/configuracion', icon: 'settings', group: 'Sistema' }
   ];
+
+  /** Ítems agrupados en secciones consecutivas; sin grupos, una sola sección sin título. */
+  get navSections(): NavSection[] {
+    const sections: NavSection[] = [];
+    for (const item of this.displayNavItems) {
+      const title = item.group ?? null;
+      const last = sections[sections.length - 1];
+      if (last && last.title === title) {
+        last.items.push(item);
+      } else {
+        sections.push({ title, items: [item] });
+      }
+    }
+    return sections;
+  }
+
+  /** "Laura Gómez Díaz" → "LG"; sin nombre, cadena vacía (se muestra el icono). */
+  get userInitials(): string {
+    const parts = this.usuarioVisible.name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0 || this.usuarioVisible.name === 'Usuario') return '';
+    return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+  }
 
   get displayNavItems(): NavItem[] {
     if (this.customNavItems && this.customNavItems.length > 0) {

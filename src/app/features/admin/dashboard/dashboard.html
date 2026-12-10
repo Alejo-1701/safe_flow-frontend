@@ -1,258 +1,501 @@
 <div class="app-layout">
-  <!-- Sidebar Reutilizable Global -->
   <app-sidebar basePath="/admin"></app-sidebar>
 
   <main class="dashboard-main">
+    <!-- ===================================================== -->
+    <!-- Cabecera: contexto, búsqueda global y acciones        -->
+    <!-- ===================================================== -->
     <header class="dashboard-header">
       <div class="header-title">
-        <h1>Dashboard de Administración</h1>
-        <p>Control de acceso y estado del parqueo en tiempo real.</p>
+        <h1>Panel de administración</h1>
+        <p class="header-sub">
+          <span class="fecha">{{ fechaLarga }}</span>
+          <span class="sep" aria-hidden="true">·</span>
+          Accesos, parqueadero y residentes
+        </p>
+        <p class="sync-status" [class.sync-error]="error" [class.sync-pendiente]="!sincronizado()" role="status">
+          <span class="sync-dot" aria-hidden="true"></span>
+          {{ error ? 'Sin conexión con el servidor' : textoActualizacion() }}
+          <button type="button" class="btn-link" [disabled]="cargando" (click)="cargarDatos()">
+            <span class="material-symbols-outlined" [class.girando]="cargando" aria-hidden="true">refresh</span>
+            {{ cargando ? 'Actualizando…' : 'Actualizar' }}
+          </button>
+        </p>
       </div>
 
-      <div class="header-actions">
-        <button type="button" class="btn-action btn-export" (click)="exportData()">
-          <span class="material-symbols-outlined icon-download">download</span> Exportar
+      <div class="header-tools">
+        <div class="global-search">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <input
+            #buscador
+            type="search"
+            placeholder="Buscar placa o residente"
+            aria-label="Buscar placa, unidad o residente (atajo Ctrl + K)"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChange()"
+            (keydown.escape)="limpiarBusqueda()" />
+          @if (searchTerm) {
+            <button type="button" class="btn-icon" aria-label="Limpiar búsqueda" (click)="limpiarBusqueda()">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          } @else {
+            <kbd aria-hidden="true">Ctrl K</kbd>
+          }
+        </div>
+
+        <button type="button" class="btn btn-secondary" (click)="exportData()">
+          <span class="material-symbols-outlined" aria-hidden="true">download</span>
+          Exportar
         </button>
-        <app-button text="Registrar Residente" colorVariant="primary" (onClick)="registerResident()"></app-button>
+        <button type="button" class="btn btn-primary" (click)="registerResident()">
+          <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+          Registrar residente
+        </button>
       </div>
     </header>
 
-    <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando datos del conjunto..." (reintentar)="cargarDatos()"></app-estado-carga>
+    <app-estado-carga
+      [cargando]="cargando && !hayDatos"
+      [error]="error"
+      textoCarga="Cargando datos del conjunto..."
+      (reintentar)="cargarDatos()"></app-estado-carga>
 
-    <section class="stats-grid">
-      <app-stat-card title="% DE OCUPACIÓN" [value]="metrics.ocupacion" [trend]="metrics.ocupacionTrend" trendType="neutral" icon="material-symbols-outlined icon-green icon-trend-up"></app-stat-card>
-      <app-stat-card title="RECAUDO HOY" [value]="metrics.recaudo" [trend]="metrics.recaudoTrend" trendType="neutral" icon="material-symbols-outlined icon-green icon-money"></app-stat-card>
-      <app-stat-card title="ALERTAS DE SEGURIDAD" [value]="metrics.alertas" [trend]="metrics.alertasTrend" [trendType]="metrics.alertasTrendType" icon="material-symbols-outlined icon-red icon-alert"></app-stat-card>
-      <app-stat-card title="VISITANTES HOY" [value]="metrics.visitantes" [trend]="metrics.visitantesTrend" trendType="neutral" icon="material-symbols-outlined icon-yellow icon-location"></app-stat-card>
-    </section>
-
-    <section class="dashboard-content">
-      <!-- Panel Izquierdo: Última Actividad -->
-      <article class="activity-column">
-        <div class="activity-card">
-          <h2 class="activity-title">Última Actividad</h2>
-          <div class="activity-header-labels">
-            <span>PLACA</span><span>TIPO</span><span>HORA ENTRADA</span>
-          </div>
-
-          <ul class="activity-list">
-            <li *ngFor="let item of recentActivity" class="activity-item">
-              <span class="plate-number">{{ item.placa }}</span>
-              <app-status-badge [statusType]="item.tipo === 'RESIDENTE' ? 'info' : 'warning'" [showDot]="false">{{ item.tipo }}</app-status-badge>
-              <span class="entry-time">{{ item.horaEntrada }}</span>
-            </li>
-            <li *ngIf="!cargando && recentActivity.length === 0" class="activity-item activity-empty">
-              Sin ingresos registrados.
-            </li>
-          </ul>
-
-          <div class="activity-footer">
-            <button type="button" class="btn-history-link" (click)="openHistoryModal()">
-              Ver todo el historial
-            </button>
-          </div>
+    <!-- ===================================================== -->
+    <!-- Indicadores de hoy                                    -->
+    <!-- ===================================================== -->
+    <section class="kpi-grid" [class.kpi-cargando]="!hayDatos" [attr.aria-busy]="!hayDatos" aria-label="Indicadores de hoy">
+      <!-- Ocupación -->
+      <article class="panel kpi">
+        <h2 class="kpi-label">Ocupación del parqueadero</h2>
+        <p class="kpi-value">{{ hayDatos ? ocupacion.porcentaje + '%' : '—' }}</p>
+        <div
+          class="meter"
+          [class.meter-alto]="ocupacion.porcentaje >= 90"
+          role="progressbar"
+          aria-label="Ocupación del parqueadero"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="ocupacion.porcentaje">
+          <span class="meter-fill" [style.width.%]="ocupacion.porcentaje"></span>
+        </div>
+        <div class="kpi-foot">
+          <p class="kpi-meta-strong">
+            {{ ocupacion.total - ocupacion.ocupadas }}
+            {{ ocupacion.total - ocupacion.ocupadas === 1 ? 'celda libre' : 'celdas libres' }} de {{ ocupacion.total }}
+          </p>
+          <p class="kpi-meta">Carro: {{ ocupacion.libresCarro }} · Moto: {{ ocupacion.libresMoto }}</p>
         </div>
       </article>
 
-      <!-- Panel Derecho: Gestión de Usuarios -->
-      <article class="users-column">
-        <div class="users-card">
-          <div class="users-card-header">
-            <h2>Gestión de Usuarios y Accesos</h2>
-            <div class="search-box">
-              <span class="material-symbols-outlined search-icon">search</span>
-              <input type="text" placeholder="Buscar residente o unidad..." aria-label="Buscar residente o unidad" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" />
-            </div>
-          </div>
+      <!-- Recaudo -->
+      <article class="panel kpi">
+        <h2 class="kpi-label">Recaudo de hoy</h2>
+        <p class="kpi-value kpi-value-money">{{ hayDatos ? recaudo.hoy : '—' }}</p>
+        @if (recaudo.sparkline; as trazo) {
+          <svg class="sparkline" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">
+            <path class="sparkline-area" [attr.d]="trazo.area" />
+            <path class="sparkline-line" [attr.d]="trazo.linea" vector-effect="non-scaling-stroke" />
+          </svg>
+        }
+        <div class="kpi-foot">
+          @if (recaudo.comparativa; as comp) {
+            <p class="kpi-meta-strong">
+              <span [class]="'delta delta-' + comp.tono">{{ comp.valor }}</span>
+              {{ comp.texto }}
+            </p>
+          } @else {
+            <p class="kpi-meta-strong">Aún sin historial para comparar</p>
+          }
+          <p class="kpi-meta">
+            {{ recaudo.pagosHoy }} {{ recaudo.pagosHoy === 1 ? 'pago registrado' : 'pagos registrados' }} · últimos 14 días
+          </p>
+        </div>
+      </article>
 
-          <div class="table-wrapper">
-            <table class="custom-data-table">
-              <thead>
+      <!-- Alertas -->
+      <article class="panel kpi">
+        <h2 class="kpi-label">Alertas de seguridad</h2>
+        <p class="kpi-value">{{ hayDatos ? alertas.incidentesSemana : '—' }}</p>
+        @if (hayDatos) {
+          @if (alertas.incidentesSemana === 0) {
+            <p class="chip chip-ok">
+              <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+              Sin incidentes en 7 días
+            </p>
+          } @else {
+            <p class="chip chip-alerta">
+              <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+              {{ alertas.incidentesSemana === 1 ? 'Incidente' : 'Incidentes' }} en los últimos 7 días
+            </p>
+          }
+        }
+        <div class="kpi-foot">
+          @if (alertas.solicitudesPendientes > 0) {
+            <a class="kpi-link" routerLink="/admin/solicitudes">
+              {{ alertas.solicitudesPendientes }}
+              {{ alertas.solicitudesPendientes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes' }}
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </a>
+          } @else {
+            <p class="kpi-meta">Sin solicitudes pendientes</p>
+          }
+        </div>
+      </article>
+
+      <!-- Visitantes -->
+      <article class="panel kpi">
+        <h2 class="kpi-label">Ingresos de visitantes hoy</h2>
+        <p class="kpi-value">{{ hayDatos ? visitantes.ingresosHoy : '—' }}</p>
+        <div class="hour-bars" aria-hidden="true">
+          @for (cantidad of visitantes.porHora; track $index) {
+            <span
+              class="hour-bar"
+              [class.hour-bar-now]="$index === visitantes.horaActual"
+              [class.hour-bar-empty]="cantidad === 0"
+              [style.height.%]="cantidad === 0 ? 6 : 15 + (cantidad / visitantes.maxHora) * 85"
+              [title]="$index + ':00 — ' + cantidad + ' ingresos'"></span>
+          }
+        </div>
+        <div class="kpi-foot">
+          @if (hayDatos && visitantes.comparativa; as comp) {
+            <p class="kpi-meta-strong">
+              <span class="delta delta-neutral">{{ comp.valor }}</span>
+              {{ comp.texto }}
+            </p>
+          }
+          <p class="kpi-meta">{{ visitantes.programados }} programados · {{ visitantes.dentro }} dentro ahora</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- Bitácora + directorio                                 -->
+    <!-- ===================================================== -->
+    <section class="dashboard-content">
+      <!-- Bitácora vehicular -->
+      <article class="panel panel-table">
+        <header class="panel-header">
+          <div>
+            <h2>Última actividad vehicular</h2>
+            <p>Entradas y salidas registradas en portería</p>
+          </div>
+        </header>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Placa</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Destino</th>
+                <th scope="col">Hora</th>
+                <th scope="col">Movimiento</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (evento of bitacoraFiltrada; track evento.clave) {
                 <tr>
-                  <th>UNIDAD</th><th>ESTADO</th><th>ÚLTIMO ACCESO</th><th>RESIDENTE</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let user of paginatedUsersList" class="clickable-row" (click)="openUserDetail(user)">
-                  <td class="unit-cell">{{ user.unidad }}</td>
+                  <td><span class="placa">{{ evento.placa }}</span></td>
                   <td>
-                    <app-status-badge [statusType]="user.estado === 'ACTIVO' ? 'success' : 'neutral'" [showDot]="false">{{ user.estado }}</app-status-badge>
+                    <span class="tag" [class.tag-visitante]="evento.tipo === 'VISITANTE'">
+                      {{ evento.tipo === 'RESIDENTE' ? 'Residente' : 'Visitante' }}
+                    </span>
                   </td>
-                  <td class="access-cell">{{ user.ultimoAcceso }}</td>
-                  <td class="resident-cell">
-                    <div class="resident-info">
-                      <div class="avatar">{{ user.residenteIniciales }}</div>
-                      <div class="details">
-                        <span class="name">{{ user.residenteNombre }}</span>
-                        <span class="email">{{ user.residenteEmail }}</span>
-                      </div>
+                  <td class="cell-muted cell-nowrap">{{ evento.destino }}</td>
+                  <td>
+                    <span class="mono">{{ evento.hora }}</span>
+                    @if (etiquetaDia(evento.fecha); as dia) {
+                      <span class="cell-dia">{{ dia }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="mov" [class.mov-salida]="evento.movimiento === 'SALIDA'">
+                      <span class="material-symbols-outlined" aria-hidden="true">
+                        {{ evento.movimiento === 'ENTRADA' ? 'login' : 'logout' }}
+                      </span>
+                      {{ evento.movimiento === 'ENTRADA' ? 'Entrada' : 'Salida' }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                @if (hayDatos) {
+                  <tr>
+                    <td colspan="5" class="empty-cell">
+                      {{ searchTerm ? 'Ningún movimiento coincide con «' + searchTerm + '».' : 'Aún no hay movimientos registrados.' }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="panel-footer">
+          <button type="button" class="btn-link" (click)="openHistoryModal()">
+            Ver historial completo
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Directorio de residentes -->
+      <article class="panel panel-table">
+        <header class="panel-header">
+          <div>
+            <h2>Residentes y accesos</h2>
+            <p>Use <strong>Ver</strong> para editar contacto, unidad o estado de acceso</p>
+          </div>
+        </header>
+
+        <div class="filters" role="group" aria-label="Filtrar residentes">
+          @for (f of filtros; track f.id) {
+            <button
+              type="button"
+              class="filter"
+              [class.filter-active]="filtroUsuarios === f.id"
+              [attr.aria-pressed]="filtroUsuarios === f.id"
+              (click)="cambiarFiltro(f.id)">
+              {{ f.etiqueta }}
+              <span class="filter-count">{{ conteoFiltro(f.id) }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table data-table-users">
+            <thead>
+              <tr>
+                <th scope="col">Unidad</th>
+                <th scope="col">Residente</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Vehículos</th>
+                <th scope="col">Último acceso</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of paginatedUsersList; track user.documento) {
+                <tr class="row-clickable" (click)="openUserDetail(user)">
+                  <td class="cell-strong">{{ user.unidad }}</td>
+                  <td>
+                    <div class="person">
+                      <span class="avatar" aria-hidden="true">{{ user.residenteIniciales }}</span>
+                      <span class="person-text">
+                        <span class="person-name">{{ user.residenteNombre }}</span>
+                        <span class="person-sub">{{ user.residenteEmail }}</span>
+                      </span>
                     </div>
                   </td>
-                </tr>
-
-                <tr *ngIf="!cargando && paginatedUsersList.length === 0">
-                  <td colspan="4" class="empty-cell">
-                    {{ searchTerm ? 'Ningún residente coincide con la búsqueda.' : 'No hay residentes registrados.' }}
+                  <td>
+                    <span
+                      class="status"
+                      [class.status-activo]="user.estado === 'ACTIVO'"
+                      [class.status-inactivo]="user.estado === 'INACTIVO'">
+                      {{ user.estado === 'ACTIVO' ? 'Activo' : user.estado === 'INACTIVO' ? 'Inactivo' : 'Sin acceso' }}
+                    </span>
+                  </td>
+                  <td>
+                    @for (v of user.vehiculos; track v.placa) {
+                      <span class="veh">
+                        <span class="material-symbols-outlined" [attr.aria-label]="v.esMoto ? 'Moto' : 'Carro'">
+                          {{ v.esMoto ? 'two_wheeler' : 'directions_car' }}
+                        </span>
+                        <span class="mono">{{ v.placa }}</span>
+                      </span>
+                    } @empty {
+                      <span class="cell-muted">Ninguno</span>
+                    }
+                  </td>
+                  <td class="cell-muted mono-num">{{ user.ultimoAcceso }}</td>
+                  <td class="cell-action">
+                    <button
+                      type="button"
+                      class="btn-row"
+                      [attr.aria-label]="'Ver detalle de ' + user.residenteNombre"
+                      (click)="openUserDetail(user); $event.stopPropagation()">
+                      Ver
+                    </button>
                   </td>
                 </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <footer class="users-table-footer">
-            <span class="records-info">{{ paginationText }}</span>
-            <div class="pagination-controls">
-              <button type="button" class="btn-page" title="Página anterior" [disabled]="currentPage === 1" (click)="prevPage()">&lt;</button>
-              <button type="button" class="btn-page" title="Página siguiente" [disabled]="currentPage === totalPages || totalPages === 0" (click)="nextPage()">&gt;</button>
-            </div>
-          </footer>
+              } @empty {
+                @if (hayDatos) {
+                  <tr>
+                    <td colspan="6" class="empty-cell">
+                      {{ searchTerm ? 'Ningún residente coincide con «' + searchTerm + '».' : 'No hay residentes en esta categoría.' }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
         </div>
+
+        <footer class="panel-footer panel-footer-split">
+          <span class="cell-muted">{{ paginationText }}</span>
+          <div class="pager">
+            <button type="button" class="btn-icon btn-icon-bordered" aria-label="Página anterior" [disabled]="currentPage === 1" (click)="prevPage()">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+            </button>
+            <span class="pager-text">Página {{ currentPage }} de {{ totalPages }}</span>
+            <button type="button" class="btn-icon btn-icon-bordered" aria-label="Página siguiente" [disabled]="currentPage === totalPages" (click)="nextPage()">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </footer>
       </article>
     </section>
   </main>
 </div>
 
 <!-- ========================================================= -->
-<!-- 1. Modal Nativa de Historial Amplio                       -->
+<!-- 1. Historial completo de accesos                          -->
 <!-- ========================================================= -->
-<div class="modal-backdrop" *ngIf="isHistoryModalOpen" (click)="closeHistoryModal()">
-  <div class="modal-container modal-large" (click)="$event.stopPropagation()">
-    <header class="modal-header">
-      <h2>Historial de Accesos Completo</h2>
-      <button type="button" class="btn-close" (click)="closeHistoryModal()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </header>
+@if (isHistoryModalOpen) {
+  <div class="modal-backdrop" (click)="closeHistoryModal()">
+    <div class="modal-container modal-large" role="dialog" aria-modal="true" aria-labelledby="titulo-historial" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h2 id="titulo-historial">Historial completo de accesos</h2>
+        <button type="button" class="btn-icon" aria-label="Cerrar" (click)="closeHistoryModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
 
-    <div class="modal-body">
-      <div class="table-wrapper">
-        <table class="custom-data-table history-table">
-          <thead>
-            <tr>
-              <th>PLACA</th>
-              <th>TIPO</th>
-              <th>FECHA</th>
-              <th>HORA ENTRADA</th>
-              <th>HORA SALIDA</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let entry of fullHistory">
-              <td class="font-bold text-white">{{ entry.placa }}</td>
-              <td>
-                <app-status-badge [statusType]="entry.tipo === 'RESIDENTE' ? 'info' : 'warning'" [showDot]="false">
-                  {{ entry.tipo }}
-                </app-status-badge>
-              </td>
-              <td class="access-cell">{{ entry.fechaEntrada }}</td>
-              <td class="access-cell">{{ entry.horaEntrada }}</td>
-              <td class="access-cell">{{ entry.horaSalida }}</td>
-            </tr>
-            <tr *ngIf="fullHistory.length === 0">
-              <td colspan="5" class="empty-cell">Sin registros de acceso.</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="modal-body modal-body-flush">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Placa</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Entrada</th>
+                <th scope="col">Salida</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of fullHistory; track $index) {
+                <tr>
+                  <td><span class="placa">{{ entry.placa }}</span></td>
+                  <td>
+                    <span class="tag" [class.tag-visitante]="entry.tipo === 'VISITANTE'">
+                      {{ entry.tipo === 'RESIDENTE' ? 'Residente' : 'Visitante' }}
+                    </span>
+                  </td>
+                  <td class="cell-muted mono-num">{{ entry.fechaEntrada }}</td>
+                  <td class="mono">{{ entry.horaEntrada }}</td>
+                  <td [class.mono]="entry.horaSalida !== 'En parqueadero'" [class.cell-muted]="entry.horaSalida === 'En parqueadero'">
+                    {{ entry.horaSalida }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty-cell">Sin registros de acceso.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
-</div>
+}
 
 <!-- ========================================================= -->
-<!-- 2. Modal Nativa de Formulario (Registro)                  -->
+<!-- 2. Registro de residente                                  -->
 <!-- ========================================================= -->
-<div class="modal-backdrop" *ngIf="isRegisterModalOpen" (click)="closeRegisterModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
-    <header class="modal-header">
-      <h2>Registrar Nuevo Residente</h2>
-      <button type="button" class="btn-close" (click)="closeRegisterModal()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </header>
+@if (isRegisterModalOpen) {
+  <div class="modal-backdrop" (click)="closeRegisterModal()">
+    <div class="modal-container" role="dialog" aria-modal="true" aria-labelledby="titulo-registro" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h2 id="titulo-registro">Registrar nuevo residente</h2>
+        <button type="button" class="btn-icon" aria-label="Cerrar" (click)="closeRegisterModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
 
-    <form (ngSubmit)="submitRegisterResident()" class="modal-form">
-      <div class="modal-body">
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>TIPO DOCUMENTO *</label>
-            <select [(ngModel)]="newResident.tipoDocumento" name="tipoDocumento">
-              <option value="CC">Cédula de Ciudadanía (CC)</option>
-              <option value="CE">Cédula de Extranjería (CE)</option>
-            </select>
+      <form (ngSubmit)="submitRegisterResident()" class="modal-form">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="reg-tipo">Tipo de documento *</label>
+              <select id="reg-tipo" [(ngModel)]="newResident.tipoDocumento" name="tipoDocumento">
+                <option value="CC">Cédula de Ciudadanía (CC)</option>
+                <option value="CE">Cédula de Extranjería (CE)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="reg-doc">Número de documento *</label>
+              <input id="reg-doc" type="text" inputmode="numeric" placeholder="Ej: 1020304050" [(ngModel)]="newResident.numDocumento" name="numDocumento" maxlength="10" required />
+            </div>
           </div>
-          <div class="form-group">
-            <label>NÚMERO DOCUMENTO *</label>
-            <input type="text" inputmode="numeric" placeholder="Ej: 1020304050" [(ngModel)]="newResident.numDocumento" name="numDocumento" maxlength="10" required />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="reg-n1">Primer nombre *</label>
+              <input id="reg-n1" type="text" placeholder="Ej: Juan" [(ngModel)]="newResident.primerNombre" name="primerNombre" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-n2">Segundo nombre</label>
+              <input id="reg-n2" type="text" placeholder="Ej: Carlos" [(ngModel)]="newResident.segundoNombre" name="segundoNombre" />
+            </div>
           </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="reg-a1">Primer apellido *</label>
+              <input id="reg-a1" type="text" placeholder="Ej: Pérez" [(ngModel)]="newResident.primerApellido" name="primerApellido" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-a2">Segundo apellido *</label>
+              <input id="reg-a2" type="text" placeholder="Ej: Gómez" [(ngModel)]="newResident.segundoApellido" name="segundoApellido" maxlength="50" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="reg-email">Correo electrónico *</label>
+              <input id="reg-email" type="email" placeholder="correo@ejemplo.com" [(ngModel)]="newResident.email" name="email" maxlength="250" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-tel">Teléfono *</label>
+              <input id="reg-tel" type="tel" placeholder="Ej: 3001234567" [(ngModel)]="newResident.telefono" name="telefono" maxlength="15" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="reg-torre">Torre *</label>
+              <select id="reg-torre" [(ngModel)]="newResident.torre" (ngModelChange)="onTorreChange()" name="torre">
+                @for (torre of torresDisponibles; track torre) {
+                  <option [value]="torre">Torre {{ torre }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="reg-apto">Apartamento *</label>
+              <select id="reg-apto" [(ngModel)]="newResident.idApartamento" name="idApartamento" required>
+                <option [ngValue]="null" disabled>Seleccione…</option>
+                @for (apto of aptosDeTorre(newResident.torre); track apto.id_apartamento) {
+                  <option [ngValue]="apto.id_apartamento">Apto {{ apto.numero_apto }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <p class="form-hint">Solo se listan los apartamentos ya creados en el sistema.</p>
         </div>
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>PRIMER NOMBRE *</label>
-            <input type="text" placeholder="Ej: Juan" [(ngModel)]="newResident.primerNombre" name="primerNombre" required />
-          </div>
-          <div class="form-group">
-            <label>SEGUNDO NOMBRE</label>
-            <input type="text" placeholder="Ej: Carlos" [(ngModel)]="newResident.segundoNombre" name="segundoNombre" />
-          </div>
-        </div>
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>PRIMER APELLIDO *</label>
-            <input type="text" placeholder="Ej: Pérez" [(ngModel)]="newResident.primerApellido" name="primerApellido" required />
-          </div>
-          <div class="form-group">
-            <label>SEGUNDO APELLIDO *</label>
-            <input type="text" placeholder="Ej: Gómez" [(ngModel)]="newResident.segundoApellido" name="segundoApellido" maxlength="50" required />
-          </div>
-        </div>
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>CORREO ELECTRÓNICO *</label>
-            <input type="email" placeholder="correo@ejemplo.com" [(ngModel)]="newResident.email" name="email" maxlength="250" required />
-          </div>
-          <div class="form-group">
-            <label>TELÉFONO *</label>
-            <input type="tel" placeholder="Ej: 3001234567" [(ngModel)]="newResident.telefono" name="telefono" maxlength="15" required />
-          </div>
-        </div>
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>TORRE *</label>
-            <select [(ngModel)]="newResident.torre" (ngModelChange)="onTorreChange()" name="torre">
-              <option *ngFor="let torre of torresDisponibles" [value]="torre">Torre {{ torre }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>APARTAMENTO *</label>
-            <select [(ngModel)]="newResident.idApartamento" name="idApartamento" required>
-              <option [ngValue]="null" disabled>-- Seleccione --</option>
-              <option *ngFor="let apto of aptosDeTorre(newResident.torre)" [ngValue]="apto.id_apartamento">
-                Apto {{ apto.numero_apto }}
-              </option>
-            </select>
-          </div>
-        </div>
-        <p class="form-hint">Solo se listan los apartamentos ya creados en el sistema.</p>
-      </div>
-      <footer class="modal-footer">
-        <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeRegisterModal()">Cancelar</button>
-        <button type="submit" class="btn-submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar Residente' }}</button>
-      </footer>
-    </form>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-secondary" [disabled]="guardando" (click)="closeRegisterModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Guardar residente' }}</button>
+        </footer>
+      </form>
+    </div>
   </div>
-</div>
+}
 
 <!-- ========================================================= -->
-<!-- 3. Componente Modal de Confirmación de Éxito              -->
+<!-- 3. Confirmación de registro                               -->
 <!-- ========================================================= -->
-<app-modal
-  *ngIf="isSuccessModalOpen"
-  title="¡Registro Exitoso!"
-  type="success"
-  buttonText="Aceptar"
-  (close)="closeSuccessModal()">
-  <p>El residente quedó registrado en el sistema con su apartamento y datos de contacto.</p>
-</app-modal>
+@if (isSuccessModalOpen) {
+  <app-modal title="¡Registro exitoso!" type="success" buttonText="Aceptar" (close)="closeSuccessModal()">
+    <p>El residente quedó registrado en el sistema con su apartamento y datos de contacto.</p>
+  </app-modal>
+}
 
 <!-- Resultado de acciones (errores de validación o del servidor) -->
 @if (feedback(); as fb) {
@@ -262,70 +505,70 @@
 }
 
 <!-- ========================================================= -->
-<!-- 4. Modal Nativa de Detalles / Edición de Residente        -->
+<!-- 4. Detalle / edición de residente                         -->
 <!-- ========================================================= -->
-<div class="modal-backdrop" *ngIf="isUserDetailModalOpen && selectedUser" (click)="closeUserDetail()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
-    <header class="modal-header">
-      <h2>Detalles del Residente</h2>
-      <button type="button" class="btn-close" (click)="closeUserDetail()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </header>
+@if (isUserDetailModalOpen && selectedUser) {
+  <div class="modal-backdrop" (click)="closeUserDetail()">
+    <div class="modal-container" role="dialog" aria-modal="true" aria-labelledby="titulo-detalle" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h2 id="titulo-detalle">Detalle del residente</h2>
+        <button type="button" class="btn-icon" aria-label="Cerrar" (click)="closeUserDetail()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
 
-    <form (ngSubmit)="updateResident()" class="modal-form">
-      <div class="modal-body">
-        <div class="user-detail-header" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
-          <div class="avatar" style="width: 50px; height: 50px; border-radius: 8px; background-color: #334155; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem;">
-            {{ selectedUser.residenteIniciales }}
-          </div>
-          <div style="flex: 1;">
-            <h3 style="margin: 0; font-size: 1.1rem; color: #e2e8f0;">{{ selectedUser.residenteNombre }}</h3>
-            <span style="font-size: 0.8rem; color: #94a3b8;">Último acceso: {{ selectedUser.ultimoAcceso }}</span>
-          </div>
-          <select
-            class="estado-select"
-            [(ngModel)]="selectedUser.estado"
-            name="estadoUsuario"
-            aria-label="Estado de acceso"
-            [disabled]="selectedUser.estado === 'SIN ACCESO'"
-            [title]="selectedUser.estado === 'SIN ACCESO' ? 'El residente no tiene perfil de acceso al sistema' : 'Habilitar o inhabilitar el acceso'">
-            <option value="ACTIVO">ACTIVO</option>
-            <option value="INACTIVO">INACTIVO</option>
-            <option value="SIN ACCESO" disabled>SIN ACCESO</option>
-          </select>
-        </div>
-
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>NÚMERO DOCUMENTO</label>
-            <input type="text" [value]="selectedUser.documento" name="detDocumento" readonly />
-          </div>
-          <div class="form-group">
-            <label>UNIDAD (TORRE - APTO)</label>
-            <select [(ngModel)]="selectedUser.idApartamento" name="detUnidad">
-              <option *ngFor="let apto of apartamentos" [ngValue]="apto.id_apartamento">
-                Torre {{ apto.torre }} - Apto {{ apto.numero_apto }}
-              </option>
+      <form (ngSubmit)="updateResident()" class="modal-form">
+        <div class="modal-body">
+          <div class="detail-head">
+            <span class="avatar avatar-lg" aria-hidden="true">{{ selectedUser.residenteIniciales }}</span>
+            <div class="detail-text">
+              <h3>{{ selectedUser.residenteNombre }}</h3>
+              <span class="cell-muted">Último acceso: {{ selectedUser.ultimoAcceso }}</span>
+            </div>
+            <select
+              class="estado-select"
+              [(ngModel)]="selectedUser.estado"
+              name="estadoUsuario"
+              aria-label="Estado de acceso"
+              [disabled]="selectedUser.estado === 'SIN ACCESO'"
+              [title]="selectedUser.estado === 'SIN ACCESO' ? 'El residente no tiene perfil de acceso al sistema' : 'Habilitar o inhabilitar el acceso'">
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+              <option value="SIN ACCESO" disabled>Sin acceso</option>
             </select>
           </div>
-        </div>
 
-        <div class="form-grid-modal">
-          <div class="form-group">
-            <label>CORREO ELECTRÓNICO</label>
-            <input type="email" [(ngModel)]="selectedUser.residenteEmail" name="detEmail" maxlength="250" placeholder="Sin correo" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="det-doc">Número de documento</label>
+              <input id="det-doc" type="text" [value]="selectedUser.documento" name="detDocumento" readonly />
+            </div>
+            <div class="form-group">
+              <label for="det-unidad">Unidad (torre - apto)</label>
+              <select id="det-unidad" [(ngModel)]="selectedUser.idApartamento" name="detUnidad">
+                @for (apto of apartamentos; track apto.id_apartamento) {
+                  <option [ngValue]="apto.id_apartamento">Torre {{ apto.torre }} - Apto {{ apto.numero_apto }}</option>
+                }
+              </select>
+            </div>
           </div>
-          <div class="form-group">
-            <label>TELÉFONO</label>
-            <input type="tel" [(ngModel)]="selectedUser.telefono" name="detTelefono" maxlength="15" placeholder="Sin teléfono" />
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="det-email">Correo electrónico</label>
+              <input id="det-email" type="email" [(ngModel)]="selectedUser.residenteEmail" name="detEmail" maxlength="250" placeholder="Sin correo" />
+            </div>
+            <div class="form-group">
+              <label for="det-tel">Teléfono</label>
+              <input id="det-tel" type="tel" [(ngModel)]="selectedUser.telefono" name="detTelefono" maxlength="15" placeholder="Sin teléfono" />
+            </div>
           </div>
         </div>
-      </div>
-      <footer class="modal-footer">
-        <button type="button" class="btn-cancel" [disabled]="guardando" (click)="closeUserDetail()">Cancelar</button>
-        <button type="submit" class="btn-submit" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar Cambios' }}</button>
-      </footer>
-    </form>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-secondary" [disabled]="guardando" (click)="closeUserDetail()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </footer>
+      </form>
+    </div>
   </div>
-</div>
+}

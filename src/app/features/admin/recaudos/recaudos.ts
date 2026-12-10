@@ -95,6 +95,8 @@ export class RecaudosComponent implements OnInit {
 
   recaudos: RecaudoItem[] = [];
 
+  /** Formato colombiano ($ 30.000) también en el template; el pipe `number` usaría en-US (30,000). */
+  readonly cop = formatearCOP;
   arqueoPendiente: ArqueoPendiente | null = null;
   arqueoConciliado = false;
   ultimoArqueoTexto = '';

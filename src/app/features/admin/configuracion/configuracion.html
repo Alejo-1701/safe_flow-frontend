@@ -55,7 +55,7 @@
                       />
                       <span class="unit">COP</span>
                     </div>
-                    <ng-template #textTarifa>${{ item.tarifaMinuto | number }} COP</ng-template>
+                    <ng-template #textTarifa>{{ cop(item.tarifaMinuto) }} / min</ng-template>
                   </td>
                   <td class="text-muted">{{ item.acta }}</td>
                 </tr>

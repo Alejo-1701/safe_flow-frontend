@@ -5,12 +5,12 @@
 
 /* Mapeo de variables locales utilizando las variables globales del proyecto */
 $bg-card: var(--bg-card);
-$bg-input: #0f172a; // Fondo más profundo para los inputs dentro de la tarjeta
-$border-input: #334155; // Borde sutil acorde a las superficies oscuras
+$bg-input: var(--bg-input); // Fondo más profundo para los inputs dentro de la tarjeta
+$border-input: var(--border-color); // Borde sutil acorde a las superficies oscuras
 $text-primary: var(--text-primary);
-$text-secondary: #94a3b8;
+$text-secondary: var(--text-muted);
 $accent-blue: var(--color-accent);
-$accent-blue-hover: #0ea5e9;
+$accent-blue-hover: var(--color-accent-strong);
 
 :host {
   display: block;
@@ -23,7 +23,7 @@ $accent-blue-hover: #0ea5e9;
   padding: 1.25rem 1.5rem; // Padding más compacto y estilizado tipo card
   color: $text-primary;
   font-family: inherit;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border-subtle);
 
   /* Cabecera de la sección compacta */
   .form-field-header {
@@ -84,12 +84,12 @@ $accent-blue-hover: #0ea5e9;
         transition: border-color 0.2s, box-shadow 0.2s;
 
         &::placeholder {
-          color: #475569;
+          color: var(--border-strong);
         }
 
         &:focus {
           border-color: $accent-blue;
-          box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+          box-shadow: 0 0 0 2px var(--color-accent-soft);
         }
 
         &:disabled,
@@ -156,7 +156,7 @@ $accent-blue-hover: #0ea5e9;
   /* Mensaje de error de validación compacto */
   .error-message {
     font-size: 0.7rem;
-    color: #f87171;
+    color: var(--status-danger);
     margin-top: 0.1rem;
   }
 
@@ -189,7 +189,7 @@ $accent-blue-hover: #0ea5e9;
       color: $text-secondary;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.03);
+        background-color: var(--bg-hover);
         color: $text-primary;
       }
     }
@@ -197,9 +197,9 @@ $accent-blue-hover: #0ea5e9;
     .btn-submit {
       background-color: $accent-blue;
       border: none;
-      color: #0f172a;
+      color: var(--on-accent);
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.25);
+
 
       &:hover {
         background-color: $accent-blue-hover;

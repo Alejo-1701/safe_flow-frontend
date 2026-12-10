@@ -4,8 +4,8 @@
 }
 
 .visitor-map-wrapper {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
@@ -18,7 +18,7 @@
   align-items: center;
   gap: 1.5rem;
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   flex-wrap: wrap;
 
   .legend-item {
@@ -31,23 +31,23 @@
       height: 12px;
       border-radius: 50%;
 
-      &.grey { background-color: #475569; }
-      &.green-yellow { background-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+      &.grey { background-color: var(--border-strong); }
+      &.green-yellow { background-color: var(--status-free); }
     }
   }
 
   .mode-badge {
     margin-left: auto;
-    background-color: rgba(56, 189, 248, 0.15);
-    color: #38bdf8;
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
     padding: 0.2rem 0.6rem;
     border-radius: 6px;
     font-weight: 600;
     font-size: 0.75rem;
 
     &.guardia {
-      background-color: rgba(245, 158, 11, 0.15);
-      color: #f59e0b;
+      background-color: var(--status-warn-soft);
+      color: var(--status-full);
     }
   }
 }
@@ -55,7 +55,7 @@
 .zone-title {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #38bdf8;
+  color: var(--color-accent);
   letter-spacing: 0.05em;
   margin-bottom: 0.25rem;
 }
@@ -67,8 +67,8 @@
 }
 
 .visitor-cell {
-  background-color: #0f172a;
-  border: 1px solid #334155;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 0.75rem;
   display: flex;
@@ -79,18 +79,18 @@
   &.clickable {
     cursor: pointer;
     &:hover {
-      border-color: #38bdf8;
+      border-color: var(--color-accent);
       transform: translateY(-2px);
     }
   }
 
   &.cell-libre {
-    border-left: 4px solid #64748b;
+    border-left: 4px solid var(--text-subtle);
   }
 
   &.cell-ocupado {
-    border-left: 4px solid #22c55e;
-    background-color: rgba(34, 197, 94, 0.05);
+    border-left: 4px solid var(--status-free);
+    background-color: var(--status-free-soft);
   }
 
   .cell-header {
@@ -101,12 +101,12 @@
     .slot-id {
       font-weight: 700;
       font-size: 0.85rem;
-      color: var(--text-primary, #e2e8f0);
+      color: var(--text-primary);
     }
 
     .slot-icon {
       font-size: 1.1rem;
-      color: #8b9bb4;
+      color: var(--text-muted);
     }
   }
 
@@ -118,24 +118,24 @@
     .status-text {
       font-size: 0.7rem;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-subtle);
     }
 
     .status-occupied {
       font-size: 0.75rem;
       font-weight: 700;
-      color: #22c55e;
+      color: var(--status-free);
     }
 
     .plate-text {
       font-size: 0.85rem;
       font-weight: 700;
-      color: #38bdf8;
+      color: var(--color-accent);
     }
 
     .time-text {
       font-size: 0.65rem;
-      color: #94a3b8;
+      color: var(--text-muted);
     }
   }
 }
@@ -145,8 +145,8 @@
   position: fixed;
   top: 0; left: 0;
   width: 100vw; height: 100vh;
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
+  background-color: var(--scrim);
+
   display: flex;
   align-items: center;
   justify-content: center;
@@ -155,14 +155,14 @@
 }
 
 .modal-container {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   width: 100%;
   max-width: 400px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-overlay);
   overflow: hidden;
 
   .modal-header {
@@ -170,7 +170,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 1rem 1.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-color);
 
     h2 {
       margin: 0;
@@ -181,9 +181,9 @@
     .btn-close {
       background: transparent;
       border: none;
-      color: #64748b;
+      color: var(--text-subtle);
       cursor: pointer;
-      &:hover { color: #fff; }
+      &:hover { color: var(--text-strong); }
     }
   }
 
@@ -196,7 +196,7 @@
     .modal-desc {
       margin: 0;
       font-size: 0.8rem;
-      color: #94a3b8;
+      color: var(--text-muted);
     }
 
     .form-group {
@@ -207,22 +207,22 @@
       label {
         font-size: 0.7rem;
         font-weight: 700;
-        color: #64748b;
+        color: var(--text-subtle);
       }
 
       .input-plate {
-        background-color: #0f172a;
-        border: 1px solid #334155;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
         padding: 0.6rem 0.85rem;
-        color: #fff;
+        color: var(--text-strong);
         font-size: 1.1rem;
         font-weight: 700;
         letter-spacing: 0.1em;
         text-transform: uppercase;
         outline: none;
 
-        &:focus { border-color: #38bdf8; }
+        &:focus { border-color: var(--color-accent); }
       }
     }
   }
@@ -232,13 +232,13 @@
     justify-content: flex-end;
     gap: 0.75rem;
     padding: 0.85rem 1.25rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background-color: rgba(15, 23, 42, 0.5);
+    border-top: 1px solid var(--border-color);
+    background-color: var(--bg-input);
 
     .btn-cancel {
       background: transparent;
-      border: 1px solid #334155;
-      color: #e2e8f0;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       border-radius: 8px;
       padding: 0.5rem 1rem;
       font-size: 0.85rem;
@@ -246,15 +246,15 @@
     }
 
     .btn-submit {
-      background-color: #38bdf8;
-      color: #0f172a;
+      background-color: var(--color-accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 8px;
       padding: 0.5rem 1.15rem;
       font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
-      &:hover { background-color: #0284c7; color: #fff; }
+      &:hover { background-color: var(--color-accent-strong); }
     }
   }
 }

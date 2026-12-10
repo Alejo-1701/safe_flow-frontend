@@ -3,19 +3,19 @@
 }
 
 .card-widget-container {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid var(--border-color, #334155);
-  border-radius: 12px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  color: var(--text-primary, #e2e8f0);
+
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   transition: border-color 0.2s ease;
   height: 100%;
 
   &:hover {
-    border-color: var(--color-primary, #38bdf8);
+    border-color: var(--color-primary);
   }
 }
 
@@ -29,7 +29,7 @@
 
   &.has-header {
     padding: 1rem;
-    background-color: rgba(15, 23, 42, 0.5);
+    background-color: var(--bg-input);
   }
 
   .header-left {
@@ -39,14 +39,14 @@
 
     .header-icon-top {
       font-size: 1.5rem;
-      color: var(--color-primary, #38bdf8);
+      color: var(--color-primary);
       margin-bottom: 0.5rem;
     }
 
     .card-title {
       font-size: 1.1rem;
       font-weight: 700;
-      color: var(--text-primary, #ffffff);
+      color: var(--text-primary);
       margin: 0;
     }
   }
@@ -63,33 +63,30 @@
 .card-widget-action {
   width: calc(100% - 2rem);
   margin: 0 1rem 1rem 1rem;
-  background-color: var(--color-primary, #38bdf8);
-  color: #000000;
+  background-color: var(--color-primary);
+  color: var(--on-accent);
   border: none;
   font-weight: 700;
   font-size: 0.85rem;
   padding: 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   letter-spacing: 0.5px;
   transition: all 0.2s ease;
 
   &:hover {
-    filter: brightness(1.1);
+    background-color: var(--color-accent-strong);
   }
 
-  &:active {
-    transform: scale(0.99);
-  }
 
   &.card-widget-action--outline {
     background-color: transparent;
-    color: var(--color-primary, #38bdf8);
-    border: 1px solid var(--color-primary, #38bdf8);
+    color: var(--color-primary);
+    border: 1px solid var(--color-primary);
 
     &:hover {
-      background-color: var(--color-primary, #38bdf8);
-      color: #000000;
+      background-color: var(--color-primary);
+      color: var(--on-accent);
     }
   }
 }

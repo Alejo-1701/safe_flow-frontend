@@ -2,8 +2,8 @@
   display: block;
   width: 100%;
   min-height: 100vh;
-  background-color: var(--bg-main, #121826);
-  color: var(--text-primary, #e2e8f0);
+  background-color: var(--bg-main);
+  color: var(--text-primary);
   box-sizing: border-box;
 }
 
@@ -11,7 +11,7 @@
   display: flex;
   height: 100vh;
   width: 100%;
-  background-color: var(--bg-main, #121826);
+  background-color: var(--bg-main);
   overflow: hidden;
 
   /* Agrega este media query para que en pantallas medianas/móviles se acomode igual que el dashboard */
@@ -61,8 +61,8 @@ app-sidebar {
 
   p {
     margin: 0.3rem 0 0;
-    font-size: 0.875rem;
-    color: #94a3b8;
+    font-size: 0.9rem;
+    color: var(--text-muted);
   }
 }
 
@@ -77,8 +77,8 @@ app-sidebar {
 }
 
 .settings-card {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -97,7 +97,7 @@ app-sidebar {
       gap: 0.6rem;
 
       .icon-blue {
-        color: #38bdf8;
+        color: var(--color-accent);
         font-size: 1.25rem;
       }
 
@@ -111,8 +111,8 @@ app-sidebar {
     .btn-link {
       background: transparent;
       border: none;
-      color: #38bdf8;
-      font-size: 0.85rem;
+      color: var(--color-accent);
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
 
@@ -122,18 +122,17 @@ app-sidebar {
     }
 
     .btn-cyan-action {
-      background-color: #38bdf8;
-      color: #0f172a;
+      background-color: var(--color-accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 6px;
       padding: 0.45rem 0.85rem;
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
 
       &:hover {
-        background-color: #0284c7;
-        color: #ffffff;
+        background-color: var(--color-accent-strong);
       }
     }
   }
@@ -152,16 +151,16 @@ app-sidebar {
   th {
     text-align: left;
     padding: 0.6rem 0.75rem;
-    font-size: 0.75rem;
-    color: #64748b;
+    font-size: 0.8rem;
+    color: var(--text-subtle);
     font-weight: 600;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   td {
     padding: 0.75rem;
-    font-size: 0.875rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   &.align-middle td {
@@ -173,12 +172,12 @@ app-sidebar {
   }
 
   .inline-input {
-    background-color: #0f172a;
-    border: 1px solid #334155;
-    color: #e2e8f0;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
     border-radius: 4px;
     padding: 0.25rem 0.5rem;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     width: 80px;
   }
 
@@ -196,10 +195,10 @@ app-sidebar {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background-color: #334155;
-    color: #38bdf8;
+    background-color: var(--border-color);
+    color: var(--color-accent);
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -212,37 +211,37 @@ app-sidebar {
 
     .name {
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
     }
 
     .subtext {
-      font-size: 0.75rem;
-      color: #94a3b8;
+      font-size: 0.8rem;
+      color: var(--text-muted);
     }
   }
 }
 
 .role-badge {
-  background-color: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
 
   &.admin {
-    background-color: rgba(245, 158, 11, 0.15);
-    color: #f59e0b;
-    border-color: rgba(245, 158, 11, 0.3);
+    background-color: var(--status-warn-soft);
+    color: var(--status-full);
+    border-color: var(--status-warn-border);
   }
 }
 
 .btn-text-danger {
   background: transparent;
   border: none;
-  color: #ef4444;
-  font-size: 0.8rem;
+  color: var(--status-danger);
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   &:hover { text-decoration: underline; }
@@ -251,8 +250,8 @@ app-sidebar {
 .btn-text-success {
   background: transparent;
   border: none;
-  color: #22c55e;
-  font-size: 0.8rem;
+  color: var(--status-free);
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   &:hover { text-decoration: underline; }
@@ -279,23 +278,23 @@ app-sidebar {
   gap: 0.35rem;
 
   label {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    color: #64748b;
+    color: var(--text-subtle);
     letter-spacing: 0.05em;
   }
 
   input[type="text"], input[type="number"], input[type="password"] {
-    background-color: #0f172a;
-    border: 1px solid #334155;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 0.55rem 0.75rem;
-    color: var(--text-primary, #e2e8f0);
-    font-size: 0.85rem;
+    color: var(--text-primary);
+    font-size: 0.9rem;
     outline: none;
 
     &:focus {
-      border-color: #38bdf8;
+      border-color: var(--color-accent);
     }
   }
 }
@@ -305,17 +304,17 @@ app-sidebar {
 
   select {
     appearance: none;
-    background-color: #0f172a;
-    border: 1px solid #334155;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 0.55rem 2.2rem 0.55rem 0.75rem;
-    color: #e2e8f0;
-    font-size: 0.85rem;
+    color: var(--text-primary);
+    font-size: 0.9rem;
     outline: none;
     width: 100%;
     cursor: pointer;
 
-    &:focus { border-color: #38bdf8; }
+    &:focus { border-color: var(--color-accent); }
   }
 
   .select-chevron {
@@ -323,7 +322,7 @@ app-sidebar {
     right: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
-    color: #8b9bb4;
+    color: var(--text-muted);
     pointer-events: none;
     font-size: 1.2rem;
   }
@@ -350,8 +349,8 @@ app-sidebar {
       }
 
       .toggle-desc {
-        font-size: 0.75rem;
-        color: #94a3b8;
+        font-size: 0.8rem;
+        color: var(--text-muted);
       }
     }
   }
@@ -370,7 +369,7 @@ app-sidebar {
     height: 0;
 
     &:checked + .slider {
-      background-color: #38bdf8;
+      background-color: var(--color-accent);
     }
 
     &:checked + .slider:before {
@@ -382,7 +381,7 @@ app-sidebar {
     position: absolute;
     cursor: pointer;
     top: 0; left: 0; right: 0; bottom: 0;
-    background-color: #334155;
+    background-color: var(--border-color);
     transition: 0.3s;
     border-radius: 24px;
 
@@ -406,23 +405,23 @@ app-sidebar {
   gap: 0.5rem;
   margin-top: 0.5rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--border-subtle);
 
   .section-subtitle {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
   }
 
   .section-desc {
-    font-size: 0.75rem;
-    color: #94a3b8;
+    font-size: 0.8rem;
+    color: var(--text-muted);
     margin: 0 0 0.5rem;
   }
 }
 
 .audit-box {
-  background-color: #0f172a;
-  border: 1px solid #334155;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 1rem;
   display: flex;
@@ -440,27 +439,27 @@ app-sidebar {
     }
 
     .status-badge-active {
-      background-color: rgba(34, 197, 94, 0.15);
-      color: #22c55e;
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      background-color: var(--status-free-soft);
+      color: var(--status-free);
+      border: 1px solid var(--status-free-border);
       padding: 0.1rem 0.5rem;
       border-radius: 20px;
-      font-size: 0.65rem;
+      font-size: 0.8rem;
       font-weight: 700;
     }
   }
 
   .audit-desc {
     margin: 0;
-    font-size: 0.8rem;
-    color: #94a3b8;
+    font-size: 0.85rem;
+    color: var(--text-muted);
   }
 
   .audit-meta {
     display: flex;
     gap: 1.25rem;
-    font-size: 0.75rem;
-    color: #64748b;
+    font-size: 0.8rem;
+    color: var(--text-subtle);
     margin-top: 0.25rem;
 
     span {
@@ -478,7 +477,7 @@ app-sidebar {
   gap: 0.75rem;
 
   .section-subtitle {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
     margin-bottom: 0.25rem;
   }
@@ -487,8 +486,8 @@ app-sidebar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #0f172a;
-    border: 1px solid #334155;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 0.75rem 1rem;
 
@@ -498,7 +497,7 @@ app-sidebar {
       gap: 0.75rem;
 
       .report-icon {
-        color: #38bdf8;
+        color: var(--color-accent);
         font-size: 1.3rem;
       }
 
@@ -509,19 +508,19 @@ app-sidebar {
 
         .title {
           font-weight: 600;
-          font-size: 0.85rem;
+          font-size: 0.9rem;
         }
 
         .subtext {
-          font-size: 0.75rem;
-          color: #94a3b8;
+          font-size: 0.8rem;
+          color: var(--text-muted);
         }
       }
     }
 
     .custom-select-wrapper.compact select {
       padding: 0.35rem 2rem 0.35rem 0.6rem;
-      font-size: 0.8rem;
+      font-size: 0.85rem;
     }
   }
 }
@@ -533,30 +532,30 @@ app-sidebar {
   gap: 1rem;
   margin-top: 1rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--border-color);
 
   .btn-cancel {
     background-color: transparent;
-    border: 1px solid #334155;
-    color: #e2e8f0;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
     border-radius: 8px;
     padding: 0.6rem 1.25rem;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    &:hover { background-color: #334155; }
+    &:hover { background-color: var(--border-color); }
   }
 
   .btn-save-global {
-    background-color: #38bdf8;
-    color: #0f172a;
+    background-color: var(--color-accent);
+    color: var(--on-accent);
     border: none;
     border-radius: 8px;
     padding: 0.6rem 1.5rem;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
-    &:hover { background-color: #0284c7; color: #fff; }
+    &:hover { background-color: var(--color-accent-strong); }
   }
 }
 
@@ -565,8 +564,7 @@ app-sidebar {
   position: fixed;
   top: 0; left: 0;
   width: 100vw; height: 100vh;
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
+  background-color: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -576,14 +574,14 @@ app-sidebar {
 }
 
 .modal-container {
-  background-color: var(--bg-card, #1e293b);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   width: 100%;
   max-width: 500px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-overlay);
   overflow: hidden;
 
   .modal-header {
@@ -591,7 +589,7 @@ app-sidebar {
     justify-content: space-between;
     align-items: center;
     padding: 1.15rem 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-color);
 
     h2 {
       margin: 0;
@@ -602,14 +600,14 @@ app-sidebar {
     .btn-close {
       background: transparent;
       border: none;
-      color: #64748b;
+      color: var(--text-subtle);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 0.25rem;
       border-radius: 6px;
-      &:hover { color: #e2e8f0; background-color: rgba(255, 255, 255, 0.05); }
+      &:hover { color: var(--text-primary); background-color: var(--bg-hover); }
     }
   }
 
@@ -632,31 +630,31 @@ app-sidebar {
     align-items: center;
     gap: 0.75rem;
     padding: 0.85rem 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background-color: rgba(15, 23, 42, 0.5);
+    border-top: 1px solid var(--border-color);
+    background-color: var(--bg-input);
 
     .btn-cancel {
       background-color: transparent;
-      border: 1px solid #334155;
-      color: #e2e8f0;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       border-radius: 8px;
       padding: 0.5rem 1rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
-      &:hover { background-color: #334155; }
+      &:hover { background-color: var(--border-color); }
     }
 
     .btn-submit {
-      background-color: #38bdf8;
-      color: #0f172a;
+      background-color: var(--color-accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 8px;
       padding: 0.5rem 1.15rem;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
-      &:hover { background-color: #0284c7; color: #fff; }
+      &:hover { background-color: var(--color-accent-strong); }
     }
   }
 }
@@ -673,20 +671,20 @@ app-sidebar {
   gap: 4px;
 
   .unit {
-    font-size: 0.75rem;
-    color: #94a3b8;
+    font-size: 0.8rem;
+    color: var(--text-muted);
   }
 }
 
 .text-muted {
-  color: #94a3b8;
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }
 
 .notif-date {
   flex-shrink: 0;
-  font-size: 0.7rem;
-  color: #64748b;
+  font-size: 0.8rem;
+  color: var(--text-subtle);
   white-space: nowrap;
 }
 
@@ -704,13 +702,13 @@ app-sidebar {
   border-radius: 999px;
   text-align: center;
   font-weight: 700;
-  font-size: 0.8rem;
-  background-color: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
+  font-size: 0.85rem;
+  background-color: var(--status-free-soft);
+  color: var(--status-free);
 
   &.warning {
-    background-color: rgba(245, 158, 11, 0.15);
-    color: #f59e0b;
+    background-color: var(--status-warn-soft);
+    color: var(--status-full);
   }
 }
 
