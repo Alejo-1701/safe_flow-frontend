@@ -1,8 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
+import { RegistroAcceso } from '../../../core/models/guardia.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { GuardiaService } from '../../../core/services/guardia.service';
 import { DetalleModalComponent } from './detalle-modal';
 
 export interface RegistroVisitante {
@@ -27,16 +30,18 @@ export interface RegistroVisitante {
   templateUrl: './historial-visitantes.html',
   styleUrls: ['./historial-visitantes.scss']
 })
-export class HistorialVisitantesComponent {
+export class HistorialVisitantesComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly guardiaService = inject(GuardiaService);
+  private readonly sesion = this.authService.session();
 
   /* ---------- Datos del guardia y navegación para el Sidebar compartido ---------- */
   readonly guardia = {
-    nombre: 'Carlos Rodríguez',
-    nombres: 'Carlos Andrés',
-    apellidos: 'Rodríguez Peña',
-    telefono: '+57 312 458 9201',
-    email: 'carlos.rodriguez@safeflow.co',
+    nombre: this.sesion?.nombreCompleto ?? 'Guardia',
+    nombres: this.sesion?.nombreCompleto ?? 'Guardia',
+    apellidos: '',
+    telefono: '',
+    email: '',
     cargo: 'Guarda de seguridad',
     turno: 'Turno A',
     avatarUrl: ''
@@ -61,176 +66,10 @@ export class HistorialVisitantesComponent {
   readonly pagina = signal(1);
   readonly registrosPorPagina = 10;
 
-  readonly registros = signal<RegistroVisitante[]>([
-    {
-      id: 1,
-      fecha: '2023-10-24',
-      entrada: '14:30',
-      salida: '--:--',
-      placa: 'ABC-1234',
-      visitante: 'Ricardo Mendoza',
-      iniciales: 'RM',
-      avatarColor: 'blue',
-      destino: 'Torre A - 402',
-      tipo: 'Visitante',
-      estado: 'En Predio',
-      documento: '1032456789'
-    },
-    {
-      id: 2,
-      fecha: '2023-10-24',
-      entrada: '12:15',
-      salida: '13:05',
-      placa: 'XYZ-9876',
-      visitante: 'Uber Eats - Juan P.',
-      iniciales: 'U',
-      avatarColor: 'gray',
-      destino: 'Torre C - 105',
-      tipo: 'Delivery',
-      estado: 'Finalizado',
-      documento: 'No registrado'
-    },
-    {
-      id: 3,
-      fecha: '2023-10-24',
-      entrada: '10:00',
-      salida: 'Denegado',
-      placa: 'GHH-4455',
-      visitante: 'Marcos Castillo',
-      iniciales: 'MC',
-      avatarColor: 'red',
-      destino: 'Torre B - 202',
-      tipo: 'Servicios',
-      estado: 'Rechazado',
-      documento: '1019876543'
-    },
-    {
-      id: 4,
-      fecha: '2023-10-23',
-      entrada: '18:20',
-      salida: '19:10',
-      placa: 'KLM-987',
-      visitante: 'Andrea Rojas',
-      iniciales: 'AR',
-      avatarColor: 'purple',
-      destino: 'Torre D - 301',
-      tipo: 'Residente',
-      estado: 'Finalizado',
-      documento: '52234567'
-    },
-    {
-      id: 5,
-      fecha: '2023-10-23',
-      entrada: '17:05',
-      salida: '--:--',
-      placa: 'PQR-6789',
-      visitante: 'Camilo Torres',
-      iniciales: 'CT',
-      avatarColor: 'green',
-      destino: 'Torre A - 110',
-      tipo: 'Visitante',
-      estado: 'En Predio',
-      documento: '79912345'
-    },
-    {
-      id: 6,
-      fecha: '2023-10-23',
-      entrada: '15:40',
-      salida: '16:12',
-      placa: 'DEF-2468',
-      visitante: 'Domicilios Express',
-      iniciales: 'DE',
-      avatarColor: 'gray',
-      destino: 'Torre B - 501',
-      tipo: 'Delivery',
-      estado: 'Finalizado',
-      documento: 'No registrado'
-    },
-    {
-      id: 7,
-      fecha: '2023-10-22',
-      entrada: '11:30',
-      salida: '12:00',
-      placa: 'MNO-1122',
-      visitante: 'Luis Herrera',
-      iniciales: 'LH',
-      avatarColor: 'blue',
-      destino: 'Torre C - 204',
-      tipo: 'Visitante',
-      estado: 'Finalizado',
-      documento: '80234567'
-    },
-    {
-      id: 8,
-      fecha: '2023-10-22',
-      entrada: '09:15',
-      salida: 'Denegado',
-      placa: 'RST-3344',
-      visitante: 'Jorge Pineda',
-      iniciales: 'JP',
-      avatarColor: 'red',
-      destino: 'Torre A - 602',
-      tipo: 'Servicios',
-      estado: 'Rechazado',
-      documento: '1003456789'
-    },
-    {
-      id: 9,
-      fecha: '2023-10-21',
-      entrada: '08:50',
-      salida: '09:22',
-      placa: 'UVW-7788',
-      visitante: 'Paula Gómez',
-      iniciales: 'PG',
-      avatarColor: 'purple',
-      destino: 'Torre D - 102',
-      tipo: 'Residente',
-      estado: 'Finalizado',
-      documento: '52123456'
-    },
-    {
-      id: 10,
-      fecha: '2023-10-21',
-      entrada: '07:45',
-      salida: '--:--',
-      placa: 'BCD-5511',
-      visitante: 'Felipe Díaz',
-      iniciales: 'FD',
-      avatarColor: 'green',
-      destino: 'Torre C - 403',
-      tipo: 'Visitante',
-      estado: 'En Predio',
-      documento: '1035678901'
-    },
-    {
-      id: 11,
-      fecha: '2023-10-20',
-      entrada: '16:30',
-      salida: '17:00',
-      placa: 'EFG-2233',
-      visitante: 'Mensajería Rápida',
-      iniciales: 'MR',
-      avatarColor: 'gray',
-      destino: 'Torre B - 304',
-      tipo: 'Delivery',
-      estado: 'Finalizado',
-      documento: 'No registrado'
-    },
-    {
-      id: 12,
-      fecha: '2023-10-20',
-      entrada: '13:00',
-      salida: 'Denegado',
-      placa: 'HIJ-4455',
-      visitante: 'Óscar Muñoz',
-      iniciales: 'OM',
-      avatarColor: 'red',
-      destino: 'Torre A - 201',
-      tipo: 'Servicios',
-      estado: 'Rechazado',
-      documento: '987654321'
-    }
-  ]);
+  readonly cargando = signal(false);
+  readonly mensajeError = signal('');
+
+  readonly registros = signal<RegistroVisitante[]>([]);
 
   readonly registrosFiltrados = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
@@ -293,6 +132,76 @@ export class HistorialVisitantesComponent {
   );
 
   readonly registroDetalle = signal<RegistroVisitante | null>(null);
+
+  ngOnInit(): void {
+    this.cargarRegistros();
+  }
+
+  /* ---------- Carga desde el backend ---------- */
+  cargarRegistros(): void {
+    this.cargando.set(true);
+    this.mensajeError.set('');
+
+    this.guardiaService.registrosAcceso().subscribe({
+      next: (registros) => {
+        this.registros.set(registros.map((registro) => this.mapearRegistro(registro)));
+        this.cargando.set(false);
+      },
+      error: (error) => {
+        this.mensajeError.set(this.mensajeDeError(error));
+        this.cargando.set(false);
+      }
+    });
+  }
+
+  private mapearRegistro(registro: RegistroAcceso): RegistroVisitante {
+    const nombre = registro.vehiculo_detalle ?? `Vehículo ${registro.placa}`;
+    return {
+      id: registro.id_registro,
+      fecha: registro.fecha_entrada,
+      entrada: registro.hora_entrada.slice(0, 5),
+      salida: registro.hora_salida ? registro.hora_salida.slice(0, 5) : '--:--',
+      placa: registro.placa,
+      visitante: nombre,
+      iniciales: this.iniciales(nombre),
+      avatarColor: this.colorAvatar(registro.placa),
+      destino: registro.celda_asignada ? `Celda ${registro.celda_asignada}` : 'Sin celda',
+      tipo: 'Visitante',
+      estado: registro.en_parqueadero ? 'En Predio' : 'Finalizado',
+      documento: '—'
+    };
+  }
+
+  private iniciales(nombre: string): string {
+    return nombre
+      .split(' ')
+      .filter((parte) => parte.length > 0)
+      .slice(0, 2)
+      .map((parte) => parte[0])
+      .join('')
+      .toUpperCase();
+  }
+
+  private colorAvatar(placa: string): string {
+    const colores = ['blue', 'green', 'purple', 'gray'];
+    const suma = placa
+      .split('')
+      .reduce((total, caracter) => total + caracter.charCodeAt(0), 0);
+    return colores[suma % colores.length];
+  }
+
+  private mensajeDeError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const detalle = error.error?.detail;
+      if (typeof detalle === 'string') {
+        return detalle;
+      }
+      if (error.status === 0) {
+        return 'No se pudo conectar con el servidor.';
+      }
+    }
+    return 'No se pudo cargar el historial de visitantes.';
+  }
 
   cambiarBusqueda(valor: string): void {
     this.busqueda.set(valor);
@@ -391,7 +300,7 @@ export class HistorialVisitantesComponent {
   guardarCambios(): void {
     this.guardia.nombres = this.guardiaEditando.nombres;
     this.guardia.apellidos = this.guardiaEditando.apellidos;
-    this.guardia.nombre = `${this.guardiaEditando.nombres} ${this.guardiaEditando.apellidos}`;
+    this.guardia.nombre = `${this.guardiaEditando.nombres} ${this.guardiaEditando.apellidos}`.trim();
     this.guardia.telefono = this.guardiaEditando.telefono;
     this.guardia.email = this.guardiaEditando.email;
 

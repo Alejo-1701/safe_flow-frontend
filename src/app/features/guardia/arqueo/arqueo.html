@@ -16,6 +16,24 @@
       <p>Complete los campos requeridos para finalizar el reporte diario.</p>
     </header>
 
+    @if (turnoActual(); as turno) {
+      <p class="mensaje-turno">
+        Turno #{{ turno.id_turno }} · {{ turno.fecha_turno }} · {{ turno.estado }}
+      </p>
+    }
+
+    @if (cargando()) {
+      <p class="mensaje-turno">Cargando los recaudos del turno…</p>
+    }
+
+    @if (mensajeError()) {
+      <p class="mensaje-error">{{ mensajeError() }}</p>
+    }
+
+    @if (mensajeOk()) {
+      <p class="mensaje-ok">{{ mensajeOk() }}</p>
+    }
+
     <!-- TOTALES -->
     <section class="stats" aria-label="Totales del turno">
       <article class="stat-card">
@@ -137,6 +155,15 @@
         <p class="warning-note">
           Esta acción no se puede deshacer una vez confirmada.
         </p>
+
+        @if (resultadoArqueo(); as resultado) {
+          <p class="mensaje-ok">
+            Sistema: {{ formatoMonto(+resultado.total_sistema) }} ·
+            Físico: {{ formatoMonto(+resultado.recaudo_fisico) }} ·
+            Diferencia: {{ formatoDiferencia(+resultado.diferencia) }} ·
+            {{ resultado.estado }}
+          </p>
+        }
       </section>
     </div>
   </main>
@@ -169,7 +196,9 @@
             </div>
             <div class="info-row">
               <span class="info-label">Turno:</span>
-              <span class="info-value badge-turn">Turno 01 (Activo)</span>
+              <span class="info-value badge-turn">
+                {{ turnoActual() ? ('Turno ' + turnoActual()?.id_turno + ' (' + turnoActual()?.estado + ')') : 'Sin turno abierto' }}
+              </span>
             </div>
           </div>
         </div>
