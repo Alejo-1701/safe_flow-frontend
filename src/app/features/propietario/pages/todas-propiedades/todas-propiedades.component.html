@@ -1,4 +1,4 @@
-<app-navbar userName="Ricardo Sosa" userRole="Propietario"></app-navbar>
+﻿<app-navbar [userName]="userName" userRole="Propietario"></app-navbar>
 
 <main class="todas-propiedades-container">
   <div class="header">
@@ -6,25 +6,29 @@
     <h1>Todas mis Propiedades</h1>
   </div>
 
+  <p *ngIf="cargando">Cargando...</p>
+  <p *ngIf="error" class="error-msg">{{ error }}</p>
+
   <div class="cards-grid">
-    <app-card-widget *ngFor="let prop of propiedades" [title]="prop.nombre" icon="fa-solid fa-building"
-      [actionLabel]="prop.ocupado ? 'GESTIONAR' : 'ASIGNAR INQUILINO'"
-      (actionClick)="prop.ocupado ? router.navigate(['/propietario/unidad', prop.id]) : router.navigate(['/propietario/asignar', prop.id], { queryParams: { unidad: prop.nombre } })">
-      
-      <app-status-badge header-badge [statusType]="prop.ocupado ? 'success' : 'neutral'">
-        {{ prop.ocupado ? 'OCUPADO' : 'VACANTE' }}
+    <app-card-widget *ngFor="let prop of propiedades" [title]="nombreUnidad(prop)" icon="fa-solid fa-building"
+      [actionLabel]="ocupado(prop) ? 'GESTIONAR' : 'ASIGNAR INQUILINO'"
+      (actionClick)="ocupado(prop) ? router.navigate(['/propietario/unidad', prop.id_apartamento]) : router.navigate(['/propietario/asignar', prop.id_apartamento], { queryParams: { unidad: nombreUnidad(prop) } })">
+
+      <app-status-badge header-badge [statusType]="ocupado(prop) ? 'success' : 'neutral'">
+        {{ ocupado(prop) ? 'OCUPADO' : 'VACANTE' }}
       </app-status-badge>
 
       <div class="card-details">
         <p class="detail-row">
           <i class="fa-regular fa-user"></i>
-          <span>{{ prop.ocupado ? 'Residente: ' + prop.residente : 'Sin residente asignado' }}</span>
+          <span>{{ residenteLabel(prop) }}</span>
         </p>
         <p class="detail-row">
           <i class="fa-regular fa-id-card"></i>
-          <span>ID: {{ prop.id }}</span>
+          <span>ID: {{ prop.id_apartamento }}</span>
         </p>
       </div>
     </app-card-widget>
+    <p *ngIf="!cargando && propiedades.length === 0 && !error">No tienes propiedades registradas.</p>
   </div>
 </main>
