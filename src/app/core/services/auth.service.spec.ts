@@ -80,6 +80,44 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toContain('Residente');
   });
 
+  it('guarda si el propietario también vive en el conjunto', () => {
+    service.login({ num_documento: '3000000001', contrasenia: 'clave' }).subscribe();
+    httpMock.expectOne(`${environment.apiBaseUrl}/usuarios/login/`).flush({
+      access: 'a',
+      refresh: 'r',
+      num_documento: '3000000001',
+      nombre_completo: 'Persona de Prueba',
+      rol: 'Propietario',
+      es_residente: true,
+      residencia: { id_apartamento: 7, torre: 'A', numero_apto: '101' },
+    });
+
+    expect(service.session()?.esResidente).toBe(true);
+    expect(service.session()?.residencia).toEqual({ id_apartamento: 7, torre: 'A', numero_apto: '101' });
+    expect(JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) ?? '{}')).toMatchObject({
+      esResidente: true,
+      residencia: { torre: 'A', numero_apto: '101' },
+    });
+  });
+
+  it('restaura sesiones guardadas antes de existir la residencia', () => {
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({
+        numDocumento: '3000000001',
+        nombreCompleto: 'Persona de Prueba',
+        rol: 'Propietario',
+        rolNormalizado: 'Residente',
+        accessToken: 'a',
+        refreshToken: 'r',
+      }),
+    );
+
+    const restaurado = TestBed.runInInjectionContext(() => new AuthService());
+
+    expect(restaurado.session()).toMatchObject({ rol: 'Propietario', esResidente: false, residencia: null });
+  });
+
   it('mapea los roles reales de la base a sus portales', () => {
     expect(service.getPortalUrl('Administrador')).toBe('/admin/dashboard');
     expect(service.getPortalUrl('Guarda')).toBe('/guardia');

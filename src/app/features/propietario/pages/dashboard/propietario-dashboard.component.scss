@@ -140,3 +140,26 @@ input:disabled {
   margin-bottom: 0.5rem;
   font-size: 0.85rem;
 }
+
+.mi-residencia {
+  margin-bottom: 1.5rem;
+}
+
+.mi-residencia__unidad {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mi-residencia__nota {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.usted {
+  font-weight: 400;
+  color: var(--color-accent-text);
+}

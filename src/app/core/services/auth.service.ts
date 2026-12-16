@@ -129,6 +129,8 @@ export class AuthService {
       nombreCompleto: response.nombre_completo,
       rol: response.rol,
       rolNormalizado: response.rol_normalizado ?? normalizarRol(response.rol),
+      esResidente: response.es_residente === true,
+      residencia: response.residencia ?? null,
       accessToken: response.access,
       refreshToken: response.refresh,
     };
@@ -156,6 +158,9 @@ export class AuthService {
             nombreCompleto: parsed.nombreCompleto,
             rol: parsed.rol,
             rolNormalizado: parsed.rolNormalizado ?? normalizarRol(parsed.rol),
+            // Sesiones guardadas antes de existir estos campos: se asume que no vive en el conjunto.
+            esResidente: parsed.esResidente === true,
+            residencia: parsed.residencia ?? null,
             accessToken: parsed.accessToken,
             refreshToken: parsed.refreshToken,
           };

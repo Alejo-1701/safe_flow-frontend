@@ -14,6 +14,16 @@ export interface LoginResponse {
   rol: string;
   /** Rol equivalente usado por los permisos del backend (ej. `Guardia`, `Residente`). */
   rol_normalizado?: string;
+  /** `true` si la persona vive en un apartamento (tiene fila en `residente`). */
+  es_residente?: boolean;
+  residencia?: Residencia | null;
+}
+
+/** Apartamento donde vive el usuario. */
+export interface Residencia {
+  id_apartamento: number;
+  torre: string;
+  numero_apto: string;
 }
 
 /** Sesión que se conserva en el navegador mientras el usuario está autenticado. */
@@ -22,6 +32,9 @@ export interface SessionUser {
   nombreCompleto: string;
   rol: string;
   rolNormalizado: string;
+  /** Un propietario puede, además, vivir en uno de sus apartamentos. */
+  esResidente: boolean;
+  residencia: Residencia | null;
   accessToken: string;
   refreshToken: string;
 }

@@ -11,6 +11,7 @@ import { Modal } from '../../../../shared/components/modal/modal';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PropietarioService } from '../../../../core/services/propietario.service';
 import { ApartamentoPropietario } from '../../../../core/models/propietario.model';
+import { Residencia } from '../../../../core/models/user.model';
 
 @Component({
   selector: 'app-propietario-dashboard',
@@ -30,11 +31,14 @@ export class PropietarioDashboardComponent implements OnInit {
     if (user) {
       this.userName = user.nombreCompleto;
       this.docPropietario = user.numDocumento;
+      this.residencia = user.esResidente ? user.residencia : null;
     }
   }
 
   userName = '';
   docPropietario = '';
+  /** Apartamento donde vive el propietario, si además es residente. */
+  residencia: Residencia | null = null;
   primerNombre = '';
   segundoNombre = '';
   primerApellido = '';
@@ -45,7 +49,7 @@ export class PropietarioDashboardComponent implements OnInit {
   error = '';
 
   propiedades: ApartamentoPropietario[] = [];
-  residentesResumen: { nombre: string; apt: string }[] = [];
+  residentesResumen: { nombre: string; apt: string; esUsted: boolean }[] = [];
 
   ngOnInit(): void {
     this.cargar();
@@ -67,6 +71,7 @@ export class PropietarioDashboardComponent implements OnInit {
             (p.residentes || []).map((r) => ({
               nombre: r.nombre_completo,
               apt: `Torre ${p.torre} - ${p.numero_apto}`,
+              esUsted: r.num_documento === this.docPropietario,
             }))
           );
         },
@@ -80,6 +85,18 @@ export class PropietarioDashboardComponent implements OnInit {
 
   get propiedadesPreview(): ApartamentoPropietario[] {
     return this.propiedades.slice(0, 2);
+  }
+
+  /** La residencia solo se puede abrir si es uno de sus apartamentos ya cargados. */
+  get residenciaEsPropia(): boolean {
+    const id = this.residencia?.id_apartamento;
+    return id !== undefined && this.propiedades.some((p) => p.id_apartamento === id);
+  }
+
+  verResidencia(): void {
+    if (this.residencia && this.residenciaEsPropia) {
+      this.router.navigate(['/propietario/unidad', this.residencia.id_apartamento]);
+    }
   }
 
   get totalPropiedades(): number {
@@ -97,8 +114,11 @@ export class PropietarioDashboardComponent implements OnInit {
   residenteLabel(p: ApartamentoPropietario): string {
     const rs = p.residentes || [];
     if (rs.length === 0) return 'Sin residente asignado';
-    if (rs.length === 1) return `Residente: ${rs[0].nombre_completo}`;
-    return `Residentes: ${rs.map(r => r.nombre_completo).join(', ')}`;
+    const nombres = rs.map((r) =>
+      r.num_documento === this.docPropietario ? `${r.nombre_completo} (usted)` : r.nombre_completo,
+    );
+    if (nombres.length === 1) return `Residente: ${nombres[0]}`;
+    return `Residentes: ${nombres.join(', ')}`;
   }
 
   private capitalize(text: string): string {
