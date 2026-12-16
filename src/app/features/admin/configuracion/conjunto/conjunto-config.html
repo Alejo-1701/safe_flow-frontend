@@ -1,0 +1,242 @@
+<section class="conjunto" aria-labelledby="conjunto-titulo">
+  <header class="conjunto__header">
+    <div class="conjunto__titulo">
+      <span class="material-symbols-outlined" aria-hidden="true">apartment</span>
+      <h2 id="conjunto-titulo">Estructura del conjunto</h2>
+    </div>
+    @if (config(); as c) {
+      <p class="conjunto__resumen">
+        <span>{{ c.total_torres }} {{ c.total_torres === 1 ? 'torre' : 'torres' }}</span>
+        <span>{{ c.celdas.carro }} celdas de carro</span>
+        <span>{{ c.celdas.moto }} celdas de moto</span>
+      </p>
+    }
+  </header>
+
+  @if (cargando() || errorCarga()) {
+    <app-estado-carga
+      [cargando]="cargando()"
+      [error]="errorCarga()"
+      textoCarga="Cargando estructura del conjunto..."
+      (reintentar)="cargar()"
+    ></app-estado-carga>
+  }
+
+  @if (!cargando() && !errorCarga()) {
+    @if (!configurado()) {
+      <p class="conjunto__intro">
+        Aún no se ha definido la estructura. Empiece por la nomenclatura: con ella se validan las torres y los
+        apartamentos que se registren.
+      </p>
+    }
+
+    <!-- 1. Reglas y cupos -->
+    <form class="reglas" (ngSubmit)="guardarConfiguracion()" novalidate>
+      <div class="reglas__grid">
+        <div class="campo campo--ancho">
+          <label for="nombre-conjunto">Nombre del conjunto</label>
+          <input
+            id="nombre-conjunto"
+            name="nombre_conjunto"
+            type="text"
+            maxlength="100"
+            autocomplete="organization"
+            [(ngModel)]="form.nombre_conjunto"
+            required
+          />
+        </div>
+
+        <fieldset class="opciones">
+          <legend>Torres</legend>
+          <label class="opcion">
+            <input type="radio" name="nomenclatura_torre" value="LETRA" [(ngModel)]="form.nomenclatura_torre" />
+            <span>Letras <small>Torre A, B…</small></span>
+          </label>
+          <label class="opcion">
+            <input type="radio" name="nomenclatura_torre" value="NUMERO" [(ngModel)]="form.nomenclatura_torre" />
+            <span>Números <small>Torre 1, 2…</small></span>
+          </label>
+        </fieldset>
+
+        <fieldset class="opciones">
+          <legend>Apartamentos</legend>
+          <label class="opcion">
+            <input type="radio" name="formato_apto" value="PISO_UNIDAD" [(ngModel)]="form.formato_apto" />
+            <span>Piso + unidad <small>101, 102, 201…</small></span>
+          </label>
+          <label class="opcion">
+            <input type="radio" name="formato_apto" value="CONSECUTIVO" [(ngModel)]="form.formato_apto" />
+            <span>Consecutivo <small>01, 02, 03…</small></span>
+          </label>
+        </fieldset>
+
+        <div class="campo">
+          <label for="digitos-unidad">Dígitos de la unidad</label>
+          <select id="digitos-unidad" name="digitos_unidad" [(ngModel)]="form.digitos_unidad">
+            <option [ngValue]="1">1 dígito</option>
+            <option [ngValue]="2">2 dígitos</option>
+            <option [ngValue]="3">3 dígitos</option>
+          </select>
+        </div>
+
+        <div class="vista-previa" aria-live="polite">
+          <span class="vista-previa__etiqueta">Así se verá</span>
+          <span class="vista-previa__valor">
+            Torre {{ ejemploTorre }} · Apto {{ ejemplosApto[0] }}, {{ ejemplosApto[1] }} … {{ ejemplosApto[2] }}
+          </span>
+        </div>
+
+        <fieldset class="cupos">
+          <legend>Cupos de parqueadero</legend>
+          <div class="campo">
+            <label for="cupos-carro">Carros</label>
+            <input id="cupos-carro" name="cupos_carro" type="number" min="0" [max]="maxCupos" step="1"
+                   inputmode="numeric" [(ngModel)]="form.cupos_carro" />
+            @if (config(); as c) { <span class="ayuda">{{ c.celdas.carro }} registradas</span> }
+          </div>
+          <div class="campo">
+            <label for="cupos-moto">Motos</label>
+            <input id="cupos-moto" name="cupos_moto" type="number" min="0" [max]="maxCupos" step="1"
+                   inputmode="numeric" [(ngModel)]="form.cupos_moto" />
+            @if (config(); as c) { <span class="ayuda">{{ c.celdas.moto }} registradas</span> }
+          </div>
+          <p class="ayuda ayuda--bloque">
+            Al guardar se crean las celdas que falten hasta completar el cupo. Nunca se borran celdas existentes.
+          </p>
+        </fieldset>
+      </div>
+
+      <div class="acciones">
+        @if (errorFormulario; as mensaje) {
+          <p class="acciones__hint">{{ mensaje }}</p>
+        }
+        <button type="submit" class="btn-primario" [disabled]="!!errorFormulario || guardandoConfig()">
+          {{ guardandoConfig() ? 'Guardando…' : (configurado() ? 'Guardar cambios' : 'Guardar configuración') }}
+        </button>
+      </div>
+
+      <div aria-live="polite">
+        @if (avisoConfig(); as aviso) {
+          <p [class]="'aviso aviso--' + aviso.tipo" [attr.role]="aviso.tipo === 'error' ? 'alert' : null">
+            {{ aviso.texto }}
+          </p>
+        }
+      </div>
+    </form>
+
+    <!-- 2. Torres (requiere configuración) -->
+    @if (configurado()) {
+      <div class="torres">
+        <div class="torres__header">
+          <h3>Torres</h3>
+          @if (torres().length) {
+            <span class="torres__total">Capacidad total: {{ capacidadTotal() }} apartamentos</span>
+          }
+        </div>
+
+        <form class="generar" (ngSubmit)="generarTorres()" novalidate>
+          <div class="campo">
+            <label for="cantidad-torres">Número de torres</label>
+            <input id="cantidad-torres" name="cantidad" type="number" min="1" [max]="maxTorres" step="1"
+                   inputmode="numeric" [(ngModel)]="generar.cantidad" />
+          </div>
+          <div class="campo">
+            <label for="pisos-torre">Pisos por torre</label>
+            <input id="pisos-torre" name="num_pisos" type="number" min="1" max="99" step="1"
+                   inputmode="numeric" [(ngModel)]="generar.num_pisos" />
+          </div>
+          <div class="campo">
+            <label for="aptos-piso">Apartamentos por piso</label>
+            <input id="aptos-piso" name="aptos_por_piso" type="number" min="1" max="99" step="1"
+                   inputmode="numeric" [(ngModel)]="generar.aptos_por_piso" />
+          </div>
+          <button type="submit" class="btn-secundario" [disabled]="!!errorGenerar || generando()">
+            {{ generando() ? 'Creando…' : 'Crear torres faltantes' }}
+          </button>
+        </form>
+        <p class="ayuda">
+          @if (errorGenerar; as mensaje) {
+            <span class="ayuda--error">{{ mensaje }}</span>
+          } @else {
+            Crea solo las torres que falten. Las existentes no se modifican: ajústelas en la tabla si una torre es distinta.
+          }
+        </p>
+
+        <div aria-live="polite">
+          @if (avisoTorres(); as aviso) {
+            <p [class]="'aviso aviso--' + aviso.tipo" [attr.role]="aviso.tipo === 'error' ? 'alert' : null">
+              {{ aviso.texto }}
+            </p>
+          }
+        </div>
+
+        @if (torres().length === 0) {
+          <p class="vacio">Todavía no hay torres registradas.</p>
+        } @else {
+          <div class="tabla-scroll">
+            <table class="tabla">
+              <caption class="sr-only">Torres del conjunto</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Torre</th>
+                  <th scope="col" class="num">Pisos</th>
+                  <th scope="col" class="num">Aptos / piso</th>
+                  <th scope="col">Rango</th>
+                  <th scope="col" class="num">Capacidad</th>
+                  <th scope="col"><span class="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (torre of torres(); track torre.id_torre) {
+                  @let editando = edicion()?.idTorre === torre.id_torre;
+                  <tr>
+                    <th scope="row">Torre {{ torre.nombre }}</th>
+                    @if (editando && edicion(); as e) {
+                      <td class="num">
+                        <input class="input-celda" type="number" min="1" max="99" [(ngModel)]="e.numPisos"
+                               [name]="'pisos-' + torre.id_torre" [attr.aria-label]="'Pisos de la Torre ' + torre.nombre" />
+                      </td>
+                      <td class="num">
+                        <input class="input-celda" type="number" min="1" max="99" [(ngModel)]="e.aptosPorPiso"
+                               [name]="'aptos-' + torre.id_torre"
+                               [attr.aria-label]="'Apartamentos por piso de la Torre ' + torre.nombre" />
+                      </td>
+                      <td class="mono">{{ rango({ num_pisos: e.numPisos, aptos_por_piso: e.aptosPorPiso }) }}</td>
+                      <td class="num">{{ e.numPisos * e.aptosPorPiso }}</td>
+                      <td class="fila-acciones">
+                        <button type="button" class="btn-texto" (click)="guardarEdicion()"
+                                [disabled]="!!errorEdicion || procesandoTorre() === torre.id_torre">Guardar</button>
+                        <button type="button" class="btn-texto btn-texto--neutro" (click)="cancelarEdicion()">Cancelar</button>
+                      </td>
+                    } @else {
+                      <td class="num">{{ torre.num_pisos }}</td>
+                      <td class="num">{{ torre.aptos_por_piso }}</td>
+                      <td class="mono">{{ rango(torre) }}</td>
+                      <td class="num">{{ torre.capacidad }}</td>
+                      <td class="fila-acciones">
+                        @if (confirmandoEliminar() === torre.id_torre) {
+                          <span class="confirmar">¿Eliminar?</span>
+                          <button type="button" class="btn-texto btn-texto--peligro" (click)="eliminar(torre)"
+                                  [disabled]="procesandoTorre() === torre.id_torre">Sí, eliminar</button>
+                          <button type="button" class="btn-texto btn-texto--neutro" (click)="confirmandoEliminar.set(null)">No</button>
+                        } @else {
+                          <button type="button" class="btn-texto" (click)="editar(torre)"
+                                  [attr.aria-label]="'Editar Torre ' + torre.nombre">Editar</button>
+                          <button type="button" class="btn-texto btn-texto--neutro" (click)="pedirEliminar(torre)"
+                                  [attr.aria-label]="'Eliminar Torre ' + torre.nombre">Eliminar</button>
+                        }
+                      </td>
+                    }
+                  </tr>
+                  @if (editando && errorEdicion) {
+                    <tr class="fila-error"><td colspan="6">{{ errorEdicion }}</td></tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

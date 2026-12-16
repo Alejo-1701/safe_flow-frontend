@@ -35,7 +35,7 @@
 </app-modal>
 
 <main class="dashboard-content">
-  <app-stat-card title="TOTAL PROPIEDADES" [value]="totalPropiedades" [trend]="cargando ? 'Cargando...' : 'Información actualizada'" trendType="neutral"
+  <app-stat-card title="TOTAL PROPIEDADES" [value]="cargando ? '—' : totalPropiedades" [trend]="cargando ? 'Cargando...' : 'Información actualizada'" trendType="neutral"
     icon="fa-solid fa-building">
   </app-stat-card>
 
@@ -68,22 +68,34 @@
             </p>
           </div>
         </app-card-widget>
+        <p *ngIf="cargando" class="empty" aria-live="polite">Cargando propiedades…</p>
         <p *ngIf="!cargando && propiedades.length === 0 && !error" class="empty">No tienes propiedades registradas.</p>
       </div>
     </div>
 
     <aside class="residents-section">
+      <section *ngIf="residencia" class="mi-residencia" aria-labelledby="mi-residencia-titulo">
+        <h3 id="mi-residencia-titulo">Mi residencia</h3>
+        <app-card-widget [actionLabel]="residenciaEsPropia ? 'VER UNIDAD' : undefined" actionStyle="outline" (actionClick)="verResidencia()">
+          <div class="card-details">
+            <p class="mi-residencia__unidad">Torre {{ residencia.torre }} · Apto {{ residencia.numero_apto }}</p>
+            <p class="mi-residencia__nota">Además de propietario, usted está registrado como residente de este apartamento.</p>
+          </div>
+        </app-card-widget>
+      </section>
+
       <h3>Gestión de Residentes</h3>
       <app-card-widget actionLabel="ADMINISTRAR TODOS LOS INQUILINOS" actionStyle="outline" (actionClick)="onAdministrarInquilinos()">
         <div class="card-details">
           <div class="resident-item" *ngFor="let res of residentesResumen">
             <i class="fa-solid fa-user-circle"></i>
             <div>
-              <strong>{{ res.nombre }}</strong><br>
+              <strong>{{ res.nombre }}<span *ngIf="res.esUsted" class="usted"> (usted)</span></strong><br>
               <small>Residente - {{ res.apt }}</small>
             </div>
           </div>
-          <p *ngIf="residentesResumen.length === 0" class="empty">Sin residentes asignados.</p>
+          <p *ngIf="cargando" class="empty">Cargando residentes…</p>
+          <p *ngIf="!cargando && residentesResumen.length === 0" class="empty">Sin residentes asignados.</p>
         </div>
       </app-card-widget>
     </aside>

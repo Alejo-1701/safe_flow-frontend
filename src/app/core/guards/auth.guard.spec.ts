@@ -31,6 +31,8 @@ describe('auth guards', () => {
     nombreCompleto: 'Usuario de prueba',
     rol,
     rolNormalizado: rol,
+    esResidente: false,
+    residencia: null,
     accessToken: 'a',
     refreshToken: 'r',
   });

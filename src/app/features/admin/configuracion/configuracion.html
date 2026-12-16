@@ -13,6 +13,9 @@
 
     <app-estado-carga [cargando]="cargando" [error]="error" textoCarga="Cargando configuración..." (reintentar)="cargarConfiguracion()"></app-estado-carga>
 
+    <!-- Estructura del conjunto: carga y errores propios, independiente del resto -->
+    <app-conjunto-config></app-conjunto-config>
+
     <!-- Grilla de 4 Secciones -->
     <div class="settings-grid">
 

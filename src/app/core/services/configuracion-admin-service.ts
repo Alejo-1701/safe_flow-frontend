@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, concat, forkJoin, map, of, switchMap, tap, throwError, toArray } from 'rxjs';
+import { Observable, concat, forkJoin, map, of, toArray } from 'rxjs';
 
 
 import {
@@ -14,7 +14,9 @@ import {
   TarifaApi,
   TurnoApi,
 } from '../models/admin-api.model';
-import { AdminApiService, fechaHoyIso } from './admin-api-service';
+import { RegistroUsuarioEntrada } from '../models/registro.model';
+import { AdminApiService } from './admin-api-service';
+import { RegistroUsuarioService } from './registro-usuario.service';
 
 export interface ConfiguracionDatos {
   tarifas: TarifaApi[];
@@ -45,6 +47,7 @@ export interface NuevoPersonal {
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionAdminService {
   private readonly api = inject(AdminApiService);
+  private readonly registro = inject(RegistroUsuarioService);
 
   cargarConfiguracion(): Observable<ConfiguracionDatos> {
     return forkJoin({
@@ -75,50 +78,22 @@ export class ConfiguracionAdminService {
   }
 
   /**
-   * Crea persona, perfil de acceso y el registro de guarda o administrador.
-   * Si un paso falla (por ejemplo, contraseña débil), elimina lo creado.
+   * Crea persona, perfil de acceso y el registro de guarda o administrador en
+   * una sola transacción del backend: si un paso falla, no queda nada creado.
    */
   registrarPersonal(datos: NuevoPersonal): Observable<void> {
-    const doc = datos.numDocumento;
-    const creados: string[] = [];
-
-    const persona: PersonaApi = {
-      num_documento: doc,
+    const cuerpo: RegistroUsuarioEntrada = {
+      rol: datos.rol === 'GUARDA' ? 'GUARDA' : 'ADMINISTRADOR',
+      num_documento: datos.numDocumento,
       tipo_documento: 'CC',
       primer_nombre: datos.primerNombre,
-      segundo_nombre: datos.segundoNombre || null,
+      segundo_nombre: datos.segundoNombre,
       primer_apellido: datos.primerApellido,
       segundo_apellido: datos.segundoApellido,
-      id_rol: datos.idRol,
-      nit_empresa: datos.rol === 'GUARDA' ? (datos.empresa?.nit ?? null) : null,
+      contrasenia: datos.contrasenia,
+      ...(datos.rol === 'GUARDA' ? { nit_empresa: datos.empresa?.nit ?? '' } : {}),
     };
-
-    const registroRol$ =
-      datos.rol === 'GUARDA'
-        ? this.api.crear('personas/guardias/', {
-            numero_documento: doc,
-            empresa: datos.empresa?.nombre_empresa ?? '',
-          })
-        : this.api.crear('personas/administradores/', {
-            numero_documento: doc,
-            rol: 'Administrador',
-            inicio_gestion: fechaHoyIso(),
-            fin_gestion: null,
-          });
-
-    return this.api.crear('personas/personas/', persona).pipe(
-      tap(() => creados.push(`personas/personas/${doc}/`)),
-      switchMap(() =>
-        this.api.crear('usuarios/perfiles/', {
-          doc_persona: doc,
-          contrasenia: datos.contrasenia,
-          estado_perfil: true,
-        }),
-      ),
-      tap(() => creados.push(`usuarios/perfiles/${doc}/`)),
-      switchMap(() => registroRol$),
-      map(() => undefined),
-      catchError((error) => this.api.revertirCreaciones(creados).pipe(switchMap(() => throwError(() => error)))),
-    );
+    return this.registro.registrar(cuerpo).pipe(map(() => undefined));
   }
+
 }

@@ -18,6 +18,8 @@ describe('Login', () => {
     nombreCompleto: 'Carlos Andrés Pérez Rojas',
     rol: 'Guarda',
     rolNormalizado: 'Guardia',
+    esResidente: false,
+    residencia: null,
     accessToken: 'access-token',
     refreshToken: 'refresh-token',
   };
