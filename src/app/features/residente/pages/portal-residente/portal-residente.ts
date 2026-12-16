@@ -5,7 +5,7 @@ import { NavbarComponent } from '../../../../shared/components/navbar/navbar';
 import { VisitorAlertComponent } from '../../components/visitor-alert/visitor-alert';
 import { ParkingStatusComponent } from '../../components/parking-status/parking-status';
 import { PreauthorizeGuestComponent } from '../../components/preauthorize-guest/preauthorize-guest';
-import { MyVehiclesComponent } from '../../components/my-vehicles/my-vehicles';
+import { MyVehiclesComponent, ResidentVehicle } from '../../components/my-vehicles/my-vehicles';
 import { MyRequestsComponent } from '../../components/my-requests/my-requests';
 import { QuickAccessComponent, QuickAccessTarget } from '../../components/quick-access/quick-access';
 import { RecentVisitsComponent } from '../../components/recent-visits/recent-visits';
@@ -15,6 +15,8 @@ import { ModalRegistroVehiculoComponent } from '../../components/modal-registro-
 import { VisitorMapModalComponent } from '../../components/visitor-map-modal/visitor-map-modal';
 import { Modal } from '../../../../shared/components/modal/modal';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AdminApiService } from '../../../../core/services/admin-api-service';
+import { VehiculoApi } from '../../../../core/models/admin-api.model';
 
 @Component({
   selector: 'app-portal-residente',
@@ -41,12 +43,15 @@ import { AuthService } from '../../../../core/services/auth.service';
 export class PortalResidente {
 
   private readonly authService = inject(AuthService);
+  private readonly api = inject(AdminApiService);
 
   /** Datos del residente en sesión, tomados del login. */
   readonly resident = signal({
     name: '',
     role: ''
   });
+
+  readonly vehicles = signal<ResidentVehicle[]>([]);
 
   constructor() {
     afterNextRender(() => {
@@ -59,6 +64,28 @@ export class PortalResidente {
         name: user.nombreCompleto,
         role: this.authService.displayRole(user.rol),
       });
+
+      this.cargarVehiculos();
+    });
+  }
+
+  cargarVehiculos(): void {
+    const doc = this.authService.session()?.numDocumento;
+    if (!doc) return;
+
+    this.api.listar<VehiculoApi>('vehiculos/', { doc_propietario: doc }).subscribe({
+      next: (vehiculos) => {
+        this.vehicles.set(
+          vehiculos.map((v, index) => ({
+            plate: v.placa,
+            description: [v.clase_vehiculo, v.linea, v.modelo].filter(Boolean).join(' '),
+            isPrimary: index === 0,
+          }))
+        );
+      },
+      error: () => {
+        // Si falla la carga, mantenemos la lista actual sin romper la vista.
+      },
     });
   }
 

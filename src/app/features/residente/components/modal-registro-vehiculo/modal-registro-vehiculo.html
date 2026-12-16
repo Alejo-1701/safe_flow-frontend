@@ -1,7 +1,6 @@
 @if (open) {
   <!--
     Capa de fondo: cierra el modal al hacer click fuera del panel.
-    Mismo patrón que `nueva-solicitud` (backdrop + panel con role="dialog").
   -->
   <div class="registro-backdrop" (click)="onCancel()">
     <section
@@ -16,11 +15,12 @@
         type="button"
         class="modal-close"
         aria-label="Cerrar"
+        [disabled]="guardando()"
         (click)="onCancel()">
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
 
-      <!-- ===== Encabezado (el de la vista) ===== -->
+      <!-- ===== Encabezado ===== -->
       <header class="registro-header">
         <span class="header-icon material-symbols-outlined" aria-hidden="true">directions_car</span>
         <div class="header-text">
@@ -29,15 +29,18 @@
         </div>
       </header>
 
-      <!--
-        Tarjeta "Información del Vehículo" (componente compartido `form-field`).
-        Genera el grid de campos, las validaciones y la botonera
-        "Cancelar" / "REGISTRAR VEHÍCULO".
+      @if (mensajeError()) {
+        <p class="registro-feedback error" role="alert">{{ mensajeError() }}</p>
+      }
 
-        `[style.--swatch-color]` publica el color escrito para que el
-        indicador del campo "Color" lo muestre (ver el SCSS).
-        El `(input)` recoge ese valor sin tocar el componente compartido.
-      -->
+      @if (mensajeOk()) {
+        <p class="registro-feedback ok" aria-live="polite">{{ mensajeOk() }}</p>
+      }
+
+      @if (guardando()) {
+        <p class="registro-feedback info" aria-live="polite">Guardando vehículo...</p>
+      }
+
       <form-field
         class="vehicle-card"
         title="Información del Vehículo"

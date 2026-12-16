@@ -31,7 +31,7 @@
 
       <!-- Columna lateral -->
       <div class="portal-col portal-col--side">
-        <app-my-vehicles (register)="onRegisterVehicle()"></app-my-vehicles>
+        <app-my-vehicles [vehicles]="vehicles()" (register)="onRegisterVehicle()"></app-my-vehicles>
         <app-my-requests (newRequest)="abrirSolicitud()"></app-my-requests>
         <app-quick-access (navigate)="onQuickAccess($event)"></app-quick-access>
       </div>
@@ -63,7 +63,8 @@
 
   <app-modal-registro-vehiculo
     [open]="vehiculoAbierto()"
-    (cerrado)="cerrarRegistroVehiculo()">
+    (cerrado)="cerrarRegistroVehiculo()"
+    (registrado)="cargarVehiculos()">
   </app-modal-registro-vehiculo>
 
   <!--
