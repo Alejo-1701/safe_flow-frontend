@@ -137,6 +137,21 @@ describe('RegistroUsuarioComponent', () => {
     expect(componente.error('fila1')).toBe('Apartamento repetido.');
   });
 
+  it('solo dice "También" cuando el propietario además vive en el conjunto', async () => {
+    const { componente } = await montar();
+    const casa = { id_apartamento: 8, torre: 'A', numero_apto: '102' };
+    const base = { num_documento: '3000000002', nombre_completo: 'Persona de Prueba', reside_en: casa };
+
+    expect(componente.textoResidencia({ ...base, rol: 'Residente', apartamentos: [] }))
+      .toBe('Quedó como residente de la Torre A · Apto 102.');
+    expect(componente.textoResidencia({
+      ...base,
+      rol: 'Propietario',
+      apartamentos: [{ id_apartamento: 8, torre: 'A', numero_apto: '102', accion: 'creado', propietario_anterior: null }],
+    })).toBe('También quedó como residente de la Torre A · Apto 102.');
+    expect(componente.textoResidencia({ ...base, rol: 'Guarda', apartamentos: [], reside_en: null })).toBeNull();
+  });
+
   it('muestra el error del backend sin cerrar el formulario', async () => {
     const registrar = vi.fn(() => throwError(() => new HttpErrorResponse({
       status: 400,

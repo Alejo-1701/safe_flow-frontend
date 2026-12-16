@@ -30,8 +30,8 @@
               }
             </ul>
           }
-          @if (r.reside_en; as casa) {
-            <p class="exito__detalle">También quedó como residente de la Torre {{ casa.torre }} · Apto {{ casa.numero_apto }}.</p>
+          @if (textoResidencia(r); as texto) {
+            <p class="exito__detalle">{{ texto }}</p>
           }
         </div>
       </div>
