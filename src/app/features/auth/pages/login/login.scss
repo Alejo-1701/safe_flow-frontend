@@ -1,9 +1,13 @@
 :host {
-  --bg: #121826;
-  --bg-dark: #0b0f17;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
+  /* Alias locales sobre los tokens globales de src/styles.scss */
+  --bg: var(--bg-main);
+  --bg-dark: var(--bg-input);
+  /* Panel de marca: más oscuro que el lienzo para que la palabra "Safe"
+     (azul marino dentro de login-image.png) conserve contraste. */
+  --bg-brand: color-mix(in srgb, var(--bg-main) 55%, #000);
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+  --accent: var(--color-accent-text);
 
   display: block;
   width: 100%;
@@ -40,30 +44,10 @@
   justify-content: space-between;
   align-items: center;
   padding: 40px;
-  background: var(--bg-dark);
-  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  background: var(--bg-brand);
+  border-right: 1px solid var(--border-subtle);
 }
 
-.login-left-panel::before,
-.login-left-panel::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-
-.login-left-panel::before {
-  top: -10%; left: -15%;
-  width: 70%; height: 45%;
-  background: radial-gradient(circle, rgba(30, 110, 160, 0.45), transparent 70%);
-  filter: blur(40px);
-}
-
-.login-left-panel::after {
-  top: 45%; right: -20%;
-  width: 55%; height: 40%;
-  background: radial-gradient(circle, rgba(22, 120, 80, 0.4), transparent 70%);
-  filter: blur(50px);
-}
 
 .image-wrapper {
   position: relative;
@@ -90,11 +74,11 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   letter-spacing: 0.1em;
   text-align: center;
-  color: rgba(148, 163, 184, 0.4);
+  color: var(--text-subtle);
 }
 
 /* Panel derecho */
@@ -130,8 +114,8 @@
   transition: color 0.2s ease;
 }
 
-.back-link:hover { color: #7dd3fc; }
-.forgot-password { font-size: 0.8rem; }
+.back-link:hover { color: var(--color-accent-strong); }
+.forgot-password { font-size: 0.85rem; }
 .forgot-password:hover,
 .support-link:hover { text-decoration: underline; }
 
@@ -151,6 +135,7 @@
   margin: 0 0 8px;
   font-size: 1.85rem;
   font-weight: 700;
+  color: var(--text-strong);
   line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: break-word;
@@ -174,7 +159,7 @@
 .form-group { gap: 8px; min-width: 0; }
 
 .form-group label {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.08em;
@@ -208,21 +193,21 @@
   color: var(--text);
   background: var(--bg-dark);
   border: none;
-  border-bottom: 2px solid #1e293b;
-  border-radius: 6px;
+  border-bottom: 2px solid var(--border-color);
+  border-radius: var(--radius-sm);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.input-wrapper input::placeholder { color: #475569; opacity: 1; }
+.input-wrapper input::placeholder { color: var(--text-subtle); opacity: 1; }
 
 .input-wrapper input:focus {
-  border-bottom-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  border-bottom-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 .input-icon,
-.toggle-password-btn { position: absolute; display: flex; align-items: center; color: #64748b; }
+.toggle-password-btn { position: absolute; display: flex; align-items: center; color: var(--text-subtle); }
 
 .input-icon { left: 14px; pointer-events: none; }
 
@@ -242,7 +227,7 @@
 .toggle-password-btn:hover { color: var(--text); }
 .toggle-password-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.error-text { font-size: 0.78rem; line-height: 1.5; color: #f87171; }
+.error-text { font-size: 0.8rem; line-height: 1.5; color: var(--status-danger); }
 
 /* Error devuelto por el backend o por la validación general del formulario */
 .login-error {
@@ -253,16 +238,16 @@
   padding: 12px 14px;
   font-size: 0.85rem;
   line-height: 1.5;
-  color: #fecaca;
-  background: rgba(248, 113, 113, 0.12);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  border-radius: 8px;
+  color: var(--text-primary);
+  background: var(--status-danger-soft);
+  border: 1px solid var(--status-danger-border);
+  border-radius: var(--radius-sm);
 }
 
 .login-error .material-symbols-outlined {
   font-size: 1.15rem;
   line-height: 1.3;
-  color: #f87171;
+  color: var(--status-danger);
 }
 
 /* Checkbox */
@@ -291,8 +276,8 @@
   left: 0; top: 50%;
   width: 18px; height: 18px;
   transform: translateY(-50%);
-  background: #172033;
-  border: 1px solid #334155;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
   border-radius: 4px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -303,13 +288,13 @@
   position: absolute;
   left: 6px; top: 2px;
   width: 4px; height: 9px;
-  border: solid var(--bg);
+  border: solid var(--on-accent);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
 .checkbox-container:hover .checkmark { border-color: var(--accent); }
-.checkbox-container input:checked ~ .checkmark { background: var(--accent); border-color: var(--accent); }
+.checkbox-container input:checked ~ .checkmark { background: var(--color-accent); border-color: var(--color-accent); }
 .checkbox-container input:checked ~ .checkmark::after { display: block; }
 .checkbox-container input:focus-visible ~ .checkmark { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -317,7 +302,7 @@
 .form-footer-support {
   margin-top: 28px;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--divider);
   font-size: 0.85rem;
   line-height: 1.7;
   text-align: center;
@@ -352,8 +337,6 @@
 @media (max-width: 360px) {
   .login-right-panel { padding: 18px 14px; }
   .form-header h2 { font-size: 1.45rem; }
-  .form-group label { font-size: 0.66rem; }
-  .forgot-password { font-size: 0.75rem; }
   .form-footer-support { font-size: 0.8rem; }
 }
 
