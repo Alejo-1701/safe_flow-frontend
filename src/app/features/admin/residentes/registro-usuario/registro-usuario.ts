@@ -280,6 +280,19 @@ export class RegistroUsuarioComponent implements OnInit {
     this.cargar();
   }
 
+  /**
+   * Dónde vive la persona registrada. "También" solo aplica al propietario
+   * que además reside; para un residente es su único vínculo con el conjunto.
+   */
+  textoResidencia(r: RegistroUsuarioRespuesta): string | null {
+    const casa = r.reside_en;
+    if (!casa) return null;
+    const unidad = `la Torre ${casa.torre} · Apto ${casa.numero_apto}`;
+    return r.apartamentos.length
+      ? `También quedó como residente de ${unidad}.`
+      : `Quedó como residente de ${unidad}.`;
+  }
+
   textoRol(valor: string): string {
     return ROLES.find((r) => r.valor === valor.toUpperCase())?.etiqueta ?? valor;
   }

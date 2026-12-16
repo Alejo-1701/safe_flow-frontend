@@ -204,6 +204,51 @@ export function mensajeDeError(error: unknown, contexto = 'No se pudo completar 
   return `${contexto}.`;
 }
 
+/**
+ * Nombre legible de los campos que el backend devuelve en sus errores.
+ * El mensaje conserva el campo porque los textos genéricos de DRF
+ * ("Este campo es requerido.") no dicen a qué dato se refieren.
+ */
+const ETIQUETAS_CAMPO: Record<string, string> = {
+  num_documento: 'Documento',
+  numero_documento: 'Documento',
+  doc_persona: 'Documento',
+  doc_propietario: 'Propietario',
+  tipo_documento: 'Tipo de documento',
+  primer_nombre: 'Primer nombre',
+  segundo_nombre: 'Segundo nombre',
+  primer_apellido: 'Primer apellido',
+  segundo_apellido: 'Segundo apellido',
+  telefono: 'Teléfono',
+  email: 'Correo',
+  contrasenia: 'Contraseña',
+  rol: 'Rol',
+  nit_empresa: 'Empresa',
+  id_apartamento: 'Apartamento',
+  apartamentos: 'Apartamentos',
+  torre: 'Torre',
+  numero_apto: 'Número de apartamento',
+  nombre: 'Nombre',
+  num_pisos: 'Pisos por torre',
+  aptos_por_piso: 'Apartamentos por piso',
+  cantidad: 'Número de torres',
+  nombre_conjunto: 'Nombre del conjunto',
+  nomenclatura_torre: 'Nomenclatura de torres',
+  formato_apto: 'Formato de apartamento',
+  digitos_unidad: 'Dígitos de la unidad',
+  cupos_carro: 'Cupos de carro',
+  cupos_moto: 'Cupos de moto',
+  placa: 'Placa',
+};
+
+/** `num_pisos` → "Pisos por torre"; si no está en el mapa, `fecha_ingreso` → "Fecha ingreso". */
+export function etiquetaCampo(campo: string): string {
+  const conocida = ETIQUETAS_CAMPO[campo];
+  if (conocida) return conocida;
+  const texto = campo.replace(/_/g, ' ').trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function extraerDetalle(cuerpo: unknown): string {
   if (!cuerpo) return '';
   if (typeof cuerpo === 'string') return cuerpo.length < 200 ? cuerpo : '';
@@ -214,7 +259,7 @@ function extraerDetalle(cuerpo: unknown): string {
     return Object.entries(registro)
       .map(([campo, valor]) => {
         const mensajes = Array.isArray(valor) ? valor.join(' ') : String(valor);
-        return campo === 'non_field_errors' ? mensajes : `${campo}: ${mensajes}`;
+        return campo === 'non_field_errors' ? mensajes : `${etiquetaCampo(campo)}: ${mensajes}`;
       })
       .join(' | ');
   }
