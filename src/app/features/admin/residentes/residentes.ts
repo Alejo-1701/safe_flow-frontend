@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
 import { StatCardComponent } from '@shared/components/stat-card/stat-card';
 import { Modal } from '@shared/components/modal/modal';
+import { RegistroUsuarioComponent } from './registro-usuario/registro-usuario';
 import { EstadoCargaComponent } from '@shared/components/estado-carga/estado-carga';
 import { ApartamentoApi } from '../../../core/models/admin-api.model';
 import { emailValido, iniciales, mensajeDeError, telefonoValido } from '../../../core/services/admin-api-service';
@@ -40,7 +41,7 @@ interface Feedback {
 @Component({
   selector: 'app-residentes',
   standalone: true,
-  imports: [CommonModule, FormsModule, SidebarComponent, StatCardComponent, Modal, EstadoCargaComponent],
+  imports: [CommonModule, FormsModule, SidebarComponent, StatCardComponent, Modal, EstadoCargaComponent, RegistroUsuarioComponent],
   templateUrl: './residentes.html',
   styleUrls: ['./residentes.scss'],
 })
@@ -53,6 +54,7 @@ export class ResidentesComponent implements OnInit {
   error: string | null = null;
   guardando = false;
   feedback = signal<Feedback | null>(null);
+  readonly registroAbierto = signal(false);
 
   searchTerm = '';
   selectedTorre = 'TODAS';

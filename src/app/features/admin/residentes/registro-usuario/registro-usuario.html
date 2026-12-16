@@ -1,0 +1,257 @@
+<div class="telon" (click)="onEscape()">
+  <div
+    class="dialogo"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="registro-titulo"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="dialogo__header">
+      <h2 id="registro-titulo">Registrar usuario</h2>
+      <button type="button" class="cerrar" (click)="cerrar.emit()" [disabled]="enviando()" aria-label="Cerrar">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    @if (resultado(); as r) {
+      <!-- Resultado -->
+      <div class="exito" role="status">
+        <span class="material-symbols-outlined exito__icono" aria-hidden="true">check_circle</span>
+        <div>
+          <p class="exito__titulo">Registro completo: {{ r.nombre_completo }}, {{ textoRol(r.rol) }}.</p>
+          <p class="exito__detalle">Puede iniciar sesión con el documento {{ r.num_documento }} y la contraseña asignada.</p>
+          @if (r.apartamentos.length) {
+            <ul class="exito__lista">
+              @for (a of r.apartamentos; track a.id_apartamento) {
+                <li>
+                  Torre {{ a.torre }} · Apto {{ a.numero_apto }} —
+                  {{ a.accion === 'creado' ? 'apartamento creado' : 'propiedad transferida' }}
+                </li>
+              }
+            </ul>
+          }
+          @if (r.reside_en; as casa) {
+            <p class="exito__detalle">También quedó como residente de la Torre {{ casa.torre }} · Apto {{ casa.numero_apto }}.</p>
+          }
+        </div>
+      </div>
+      <footer class="dialogo__footer">
+        <button type="button" class="btn-secundario" (click)="registrarOtro()">Registrar otro</button>
+        <button type="button" class="btn-primario" (click)="cerrar.emit()">Terminar</button>
+      </footer>
+    } @else if (cargando()) {
+      <p class="estado" role="status">Cargando datos del formulario…</p>
+    } @else if (errorCarga(); as mensaje) {
+      <div class="estado estado--error" role="alert">
+        <p>{{ mensaje }}</p>
+        <button type="button" class="btn-secundario" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else {
+      <form class="formulario" (ngSubmit)="registrar()" novalidate>
+        <div class="formulario__cuerpo">
+          <!-- Rol -->
+          <fieldset class="roles">
+            <legend>Tipo de usuario</legend>
+            @for (r of roles; track r.valor) {
+              <label class="rol">
+                <input type="radio" name="rol" [value]="r.valor" [(ngModel)]="rol" />
+                <span class="rol__nombre">{{ r.etiqueta }}</span>
+                <span class="rol__ayuda">{{ r.ayuda }}</span>
+              </label>
+            }
+          </fieldset>
+
+          <!-- Datos personales -->
+          <fieldset class="grupo">
+            <legend>Datos personales</legend>
+            <div class="grid grid--doc">
+              <div class="campo">
+                <label for="tipo-doc">Tipo</label>
+                <select id="tipo-doc" name="tipo_documento" [(ngModel)]="tipoDocumento">
+                  <option value="CC">Cédula</option>
+                  <option value="TI">Tarjeta de identidad</option>
+                  <option value="CE">Cédula de extranjería</option>
+                  <option value="PP">Pasaporte</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="documento">Número de documento</label>
+                <input #primerCampo id="documento" name="documento" type="text" inputmode="numeric" maxlength="10"
+                       autocomplete="off" [(ngModel)]="documento"
+                       [attr.aria-invalid]="!!error('documento')" aria-describedby="documento-error" />
+                @if (error('documento'); as m) { <span id="documento-error" class="campo__error">{{ m }}</span> }
+              </div>
+            </div>
+            <div class="grid">
+              <div class="campo">
+                <label for="primer-nombre">Primer nombre</label>
+                <input id="primer-nombre" name="primer_nombre" type="text" maxlength="50" autocomplete="off"
+                       [(ngModel)]="primerNombre" [attr.aria-invalid]="!!error('primerNombre')" />
+                @if (error('primerNombre'); as m) { <span class="campo__error">{{ m }}</span> }
+              </div>
+              <div class="campo">
+                <label for="segundo-nombre">Segundo nombre <small>(opcional)</small></label>
+                <input id="segundo-nombre" name="segundo_nombre" type="text" maxlength="50" autocomplete="off"
+                       [(ngModel)]="segundoNombre" />
+              </div>
+              <div class="campo">
+                <label for="primer-apellido">Primer apellido</label>
+                <input id="primer-apellido" name="primer_apellido" type="text" maxlength="50" autocomplete="off"
+                       [(ngModel)]="primerApellido" [attr.aria-invalid]="!!error('primerApellido')" />
+                @if (error('primerApellido'); as m) { <span class="campo__error">{{ m }}</span> }
+              </div>
+              <div class="campo">
+                <label for="segundo-apellido">Segundo apellido</label>
+                <input id="segundo-apellido" name="segundo_apellido" type="text" maxlength="50" autocomplete="off"
+                       [(ngModel)]="segundoApellido" [attr.aria-invalid]="!!error('segundoApellido')" />
+                @if (error('segundoApellido'); as m) { <span class="campo__error">{{ m }}</span> }
+              </div>
+              <div class="campo">
+                <label for="telefono">Teléfono <small>(opcional)</small></label>
+                <input id="telefono" name="telefono" type="tel" inputmode="tel" maxlength="15" autocomplete="off"
+                       [(ngModel)]="telefono" [attr.aria-invalid]="!!error('telefono')" />
+                @if (error('telefono'); as m) { <span class="campo__error">{{ m }}</span> }
+              </div>
+              <div class="campo">
+                <label for="email">Correo <small>(opcional)</small></label>
+                <input id="email" name="email" type="email" maxlength="250" autocomplete="off"
+                       [(ngModel)]="email" [attr.aria-invalid]="!!error('email')" />
+                @if (error('email'); as m) { <span class="campo__error">{{ m }}</span> }
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Específico del rol -->
+          @switch (rol) {
+            @case ('GUARDA') {
+              <fieldset class="grupo">
+                <legend>Empresa de vigilancia</legend>
+                <div class="campo">
+                  <label for="empresa">Empresa</label>
+                  <select id="empresa" name="nit_empresa" [(ngModel)]="nitEmpresa" [attr.aria-invalid]="!!error('empresa')">
+                    <option value="">Seleccione…</option>
+                    @for (e of empresas; track e.nit) {
+                      <option [value]="e.nit">{{ e.nombre_empresa }}</option>
+                    }
+                  </select>
+                  @if (empresas.length === 0) {
+                    <span class="campo__ayuda">No hay empresas registradas.</span>
+                  }
+                  @if (error('empresa'); as m) { <span class="campo__error">{{ m }}</span> }
+                </div>
+              </fieldset>
+            }
+            @case ('RESIDENTE') {
+              <fieldset class="grupo">
+                <legend>Dónde vive</legend>
+                <div class="grid">
+                  <div class="campo">
+                    <label for="torre-residencia">Torre</label>
+                    <select id="torre-residencia" name="torre_residencia" [(ngModel)]="torreResidencia"
+                            (ngModelChange)="onTorreResidenciaChange()">
+                      <option value="">Seleccione…</option>
+                      @for (t of nombresTorre; track t) { <option [value]="t">Torre {{ t }}</option> }
+                    </select>
+                  </div>
+                  <div class="campo">
+                    <label for="apto-residencia">Apartamento</label>
+                    <select id="apto-residencia" name="id_apartamento" [(ngModel)]="idApartamento"
+                            [disabled]="!torreResidencia" [attr.aria-invalid]="!!error('apartamento')">
+                      <option [ngValue]="null">Seleccione…</option>
+                      @for (a of aptosDeTorre(torreResidencia); track a.id_apartamento) {
+                        <option [ngValue]="a.id_apartamento">{{ a.numero_apto }}</option>
+                      }
+                    </select>
+                    @if (error('apartamento'); as m) { <span class="campo__error">{{ m }}</span> }
+                  </div>
+                </div>
+                <p class="campo__ayuda">Solo aparecen apartamentos ya registrados (los crea el registro de su propietario).</p>
+              </fieldset>
+            }
+            @case ('PROPIETARIO') {
+              <fieldset class="grupo">
+                <legend>Apartamentos de los que es dueño</legend>
+                <ul class="filas">
+                  @for (fila of filas; track $index; let i = $index) {
+                    @let estado = estadoFila(fila);
+                    <li class="fila">
+                      <div class="fila__campos">
+                        <div class="campo">
+                          <label [for]="'torre-' + i">Torre</label>
+                          @if (nombresTorre.length) {
+                            <select [id]="'torre-' + i" [name]="'torre-' + i" [(ngModel)]="fila.torre">
+                              <option value="">—</option>
+                              @for (t of nombresTorre; track t) { <option [value]="t">{{ t }}</option> }
+                            </select>
+                          } @else {
+                            <input [id]="'torre-' + i" [name]="'torre-' + i" type="text" maxlength="10" [(ngModel)]="fila.torre" />
+                          }
+                        </div>
+                        <div class="campo">
+                          <label [for]="'numero-' + i">Número</label>
+                          <input [id]="'numero-' + i" [name]="'numero-' + i" type="text" inputmode="numeric" maxlength="10"
+                                 [(ngModel)]="fila.numero" [attr.aria-invalid]="!!error('fila' + i)"
+                                 [attr.aria-describedby]="'estado-' + i" />
+                        </div>
+                        <label class="reside">
+                          <input type="checkbox" [name]="'reside-' + i" [checked]="fila.reside" (change)="marcarResidencia(i)" />
+                          Vive aquí
+                        </label>
+                        @if (filas.length > 1) {
+                          <button type="button" class="btn-icono" (click)="quitarFila(i)"
+                                  [attr.aria-label]="'Quitar apartamento ' + (i + 1)">
+                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                          </button>
+                        }
+                      </div>
+                      <p [id]="'estado-' + i" class="fila__estado" [class.fila__estado--error]="!!error('fila' + i)"
+                         [class.fila__estado--aviso]="estado.tipo === 'existe'">
+                        {{ error('fila' + i) ?? estado.texto }}
+                      </p>
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="btn-texto" (click)="agregarFila()">
+                  <span class="material-symbols-outlined" aria-hidden="true">add</span> Agregar apartamento
+                </button>
+                <p class="campo__ayuda">
+                  Si marca "Vive aquí", también queda registrado como residente de ese apartamento.
+                </p>
+              </fieldset>
+            }
+          }
+
+          <!-- Acceso -->
+          <fieldset class="grupo">
+            <legend>Acceso a Safe Flow</legend>
+            <div class="campo campo--clave">
+              <label for="contrasenia">Contraseña inicial</label>
+              <div class="clave">
+                <input id="contrasenia" name="contrasenia" [type]="verContrasenia ? 'text' : 'password'"
+                       autocomplete="new-password" [(ngModel)]="contrasenia"
+                       [attr.aria-invalid]="!!error('contrasenia')" aria-describedby="contrasenia-ayuda" />
+                <button type="button" class="btn-icono" (click)="verContrasenia = !verContrasenia"
+                        [attr.aria-label]="verContrasenia ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ verContrasenia ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+              <span id="contrasenia-ayuda" [class]="error('contrasenia') ? 'campo__error' : 'campo__ayuda'">
+                {{ error('contrasenia') ?? 'Mínimo 8 caracteres, no solo números. Entréguela al usuario.' }}
+              </span>
+            </div>
+          </fieldset>
+        </div>
+
+        <footer class="dialogo__footer">
+          @if (errorEnvio(); as m) {
+            <p class="error-envio" role="alert">{{ m }}</p>
+          }
+          <button type="button" class="btn-secundario" (click)="cerrar.emit()" [disabled]="enviando()">Cancelar</button>
+          <button type="submit" class="btn-primario" [disabled]="enviando()">
+            {{ enviando() ? 'Registrando…' : 'Registrar' }}
+          </button>
+        </footer>
+      </form>
+    }
+  </div>
+</div>
