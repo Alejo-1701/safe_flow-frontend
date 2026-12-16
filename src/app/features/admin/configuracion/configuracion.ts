@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
 import { Modal } from '@shared/components/modal/modal';
 import { EstadoCargaComponent } from '@shared/components/estado-carga/estado-carga';
+import { ConjuntoConfigComponent } from './conjunto/conjunto-config';
 import { EmpresaVigilanciaApi } from '../../../core/models/admin-api.model';
 import {
   aNumero,
@@ -73,7 +74,7 @@ interface Feedback {
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [CommonModule, FormsModule, SidebarComponent, Modal, EstadoCargaComponent],
+  imports: [CommonModule, FormsModule, SidebarComponent, Modal, EstadoCargaComponent, ConjuntoConfigComponent],
   templateUrl: './configuracion.html',
   styleUrls: ['./configuracion.scss'],
 })

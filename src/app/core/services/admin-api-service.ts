@@ -52,6 +52,11 @@ export class AdminApiService {
     return this.http.post<T>(this.url(ruta), cuerpo);
   }
 
+  /** PUT: reemplaza el recurso completo (por ejemplo, la configuración del conjunto). */
+  reemplazar<T>(ruta: string, cuerpo: unknown): Observable<T> {
+    return this.http.put<T>(this.url(ruta), cuerpo);
+  }
+
   /** PATCH: actualización parcial, solo con los campos enviados. */
   actualizar<T>(ruta: string, cuerpo: unknown): Observable<T> {
     return this.http.patch<T>(this.url(ruta), cuerpo);
